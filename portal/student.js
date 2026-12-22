@@ -1,7 +1,8 @@
 // Student portal: cohort link (/hms27) → profile → PIN → challenges, turn-in form, collection, reward shop.
 import { MAX_TRIES } from './store.js';
-import { acceptOf } from './data.js';
-import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, go, me, toast, bar, progressRow, workView, fmtSize, typesLabel, SELF_LABELS, STUDENT_KEY } from './shared.js';
+import { COLORS, NEON, TEXTURES, iconHtml, iconOf } from './icons.js';
+import { canSend, record } from './turnin.js';
+import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, go, me, toast, bar, progressRow, workView, typesLabel, STUDENT_KEY } from './shared.js';
 
 // ---------- cohort chooser (artbeatkids.org with no cohort in the link) ----------
 export function viewCohorts() {
@@ -57,21 +58,36 @@ export function pinKey(k, render) {
   } else if (p.mode === 'create') {
     Object.assign(p, { mode: 'confirm', first: p.entry, entry: '' });
   } else if (p.entry === p.first) {
-    store.createPin(s.id, p.entry); return login(s, 'PIN saved! Welcome to ArtBeat 357 Kids 🎉');
+    store.createPin(s.id, p.entry); return s.icon ? login(s, 'PIN saved!') : login(s, '', 'look');
   } else {
     Object.assign(p, { mode: 'create', first: '', entry: '', error: 'Those PINs didn’t match. Let’s try again.' });
   }
   render();
 }
-function login(s, msg) {
+function login(s, msg, page = 'home') {
   sessionStorage.setItem(STUDENT_KEY, s.id);
   ui.pin = { mode: null, first: '', entry: '', error: '' };
-  go(`${s.cohortId}/home`);
+  go(`${s.cohortId}/${page}`);
   if (msg) toast(msg);
 }
 
+// ---------- icon studio: first login, and again any time from the home page ----------
+export function viewLook(co) {
+  const s = me(co); if (!s) return go(co), undefined;
+  if (ui.look?.id !== s.id) ui.look = { id: s.id, first: !s.icon, djName: s.djName || '', ...iconOf(s) };
+  const o = ui.look;
+  const opt = (k, v, inner, cls = '') => `<button type="button" id="lk-${k}-${v.replace(/\W/g, '')}" class="${cls}" data-act="look" data-k="${k}" data-v="${v}" aria-pressed="${o[k] === v}" ${cls ? `aria-label="${v}" title="${v}"` : ''} ${cls ? `style="--c:${inner}"` : ''}>${cls ? '' : inner}</button>`;
+  const row = (label, set, k) => `<h2>${label}</h2><div class="lookrow" role="group" aria-label="${label}">${Object.entries(set).map(([n, h]) => opt(k, n, h, 'dotbtn')).join('')}</div>`;
+  return `<main class="student look"><h1>${o.first ? `Make it yours, ${esc(s.first)}!` : 'Change my look'}</h1><p class="sub">This is your icon. Everyone in your class sees it when they sign in.</p>
+    <form class="lookgrid" data-act="look-form"><div class="lookside">${iconHtml(o, s.first, 'giant')}<button type="button" class="ghost small" id="lk-mix" data-act="look-mix">🎲 Surprise me</button></div>
+      <div class="lookdone"><label class="djl">DJ name <span class="sub small">(you can add it later)</span><input id="lk-dj" data-lf="djName" value="${esc(o.djName)}" maxlength="40" placeholder="e.g. DJ Nova" autocomplete="off"></label>
+        <button class="nextbtn">${o.first ? 'Looks good!' : 'Save'}</button>${o.first ? '' : `<a class="sub small" href="#/${co}/home">Never mind</a>`}</div>
+      <div class="lookopts"><h2>Texture</h2><div class="texrow" role="group" aria-label="Texture">${Object.keys(TEXTURES).map((t) => opt('t', t, `${iconHtml({ ...o, t }, s.first)}<span>${t}</span>`)).join('')}</div>
+        ${row('Color', COLORS, 'a')}${row('Blend into', COLORS, 'b')}${row('Ring', NEON, 'n')}</div></form></main>`;
+}
+
 // ---------- challenge page (owner's sketch: name + level, category tabs, title/thumbnail/description cards) ----------
-function studentNav(s, page) {
+export function studentNav(s, page) {
   const co = s.cohortId, a = (p, l) => `<a href="#/${co}/${p}" class="${page === p ? 'on' : ''}">${l}</a>`;
   return `<header class="snav"><img class="ab sm" src="img/logo/AB.png" alt="ArtBeat kids">
     <nav>${a('home', 'Challenges')}${a('submit', 'Turn in work')}${a('collection', 'My Collection')}${a('rewards', 'Rewards')}</nav>
@@ -85,7 +101,7 @@ function card(s, c) {
     <span class="ctitle">${esc(c.title)}</span>
     <span class="thumb"><span>${esc(c.icon)}</span>${['available', 'soon'].includes(st) ? '' : `<span class="badge">${st === 'completed' ? '✓' : st === 'pending' ? '⏳' : '↩'}</span>`}</span>
     <span class="cdesc">${esc(c.desc)}</span>
-    <span class="cfoot">${chip(st)}<span>${pts(c)}</span></span></button>`;
+    <span class="cfoot">${st === 'denied' ? chip(st, '🔁 Remix it') : chip(st)}<span>${pts(c)}</span></span></button>`;
 }
 
 export function viewHome(co) {
@@ -94,9 +110,12 @@ export function viewHome(co) {
   const all = cats.flatMap((c) => store.challengesIn(c.id));
   const by = (st) => all.filter((c) => cardState(s, c) === st);
   const pending = by('pending'), denied = by('denied'), done = by('completed');
-  const notes = store.submissionsOf(s.id).filter((x) => !x.seen).map((x) => { const c = store.challenge(x.challengeId); return x.status === 'approved'
-    ? `<li class="good">🎉 New card unlocked: <b>${esc(c.title)}</b> — your site lead approved it! +${c.points || 0} points</li>`
-    : `<li class="warn">↩ <b>${esc(c.title)}</b> wasn’t approved yet: “${esc(x.decisionNote)}” Fix it up and send it again.</li>`; }).join('')
+  const news = store.submissionsOf(s.id).filter((x) => !x.seen), lv = store.level(s.id);
+  const won = news.filter((x) => x.status === 'approved'), gained = won.reduce((n, x) => n + (store.challenge(x.challengeId).points || 0), 0);
+  const leveled = gained && lv.level > 1 + Math.floor((lv.points - gained) / lv.per);
+  const notes = (leveled ? `<li class="good lvlup"><b class="lvl">${lv.level}</b><span><b>Level up!</b> You’re now level ${lv.level}.</span></li>` : '') + news.map((x) => { const c = store.challenge(x.challengeId); return x.status === 'approved'
+    ? `<li class="good">${record(c)}<span><b>${esc(c.title)}</b> was approved! The record is in your collection. <b>+${c.points || 0} points</b></span></li>`
+    : `<li class="warn"><span>🔁 <b>Remix time: ${esc(c.title)}</b><br>“${esc(x.decisionNote)}”</span>${canSend(s, c) ? `<a class="nextbtn sm" href="#/${co}/submit/${c.id}">Remix it</a>` : ''}</li>`; }).join('')
     + store.rewardRequestsOf(s.id).filter((x) => !x.seen).map((x) => { const r = store.reward(x.rewardId); return x.status === 'approved'
     ? `<li class="good">🎟 Your reward <b>${esc(r?.name)}</b> was approved! Pick it up from your site lead.</li>`
     : `<li class="warn">🎟 Your request for <b>${esc(r?.name)}</b> wasn’t approved. Your ${x.cost} points are back.</li>`; }).join('');
@@ -104,14 +123,16 @@ export function viewHome(co) {
   if (notes) { ui.notes = { id: s.id, html: notes }; queueMicrotask(() => store.markSeen(s.id)); }
   const shown = ui.notes?.id === s.id ? ui.notes.html : '';
   if (!cats.some((c) => c.id === ui.cat)) ui.cat = cats[0]?.id;
-  const cat = store.category(ui.cat), lv = store.level(s.id);
+  const cat = store.category(ui.cat);
+  const drafts = store.draftsOf(s.id).map(store.challenge).filter((c) => canSend(s, c));
   return `${studentNav(s, 'home')}<main class="student home">
     <section class="top">
-      <div class="welcome">${avatar(s, 'lg')}<div><h1>${esc(s.first)}</h1><p class="sub">${s.djName ? `<b>${esc(s.djName)}</b> · ` : ''}${esc(store.cohortLabel(co))}</p></div></div>
+      <div class="welcome"><a class="mylook" href="#/${co}/look" aria-label="Change my look">${avatar(s, 'lg')}<span>✏️</span></a><div><h1>${esc(s.first)}</h1><p class="sub">${s.djName ? `<b>${esc(s.djName)}</b> · ` : ''}${esc(store.cohortLabel(co))}</p></div></div>
       <div class="level" aria-label="Level ${lv.level}"><span class="lvl-label">Level</span><span class="lvl">${lv.level}</span>
         <div class="lvl-bar">${bar({ pct: (lv.into / lv.per) * 100 }, s.color)}<span class="sub small">${lv.points} pts · ${lv.per - lv.into} to level ${lv.level + 1}</span></div></div>
     </section>
     ${shown ? `<ul class="notes">${shown}</ul>` : ''}
+    ${drafts.length ? `<p class="waiting keep">🎚️ Pick up where you left off: ${drafts.map((c) => `<a class="pill" href="#/${co}/submit/${c.id}">${esc(c.title)}</a>`).join('')}</p>` : ''}
     ${pending.length ? `<p class="waiting">⏳ Waiting for review: ${pending.map((c) => `<button class="pill" data-act="open" data-id="${c.id}">${esc(c.title)}</button>`).join('')}</p>` : ''}
     <nav class="cattabs" role="tablist" aria-label="Challenge categories">${cats.map((c) => { const q = store.progress(s.id, c.id);
       return `<button role="tab" aria-selected="${c.id === ui.cat}" class="cattab ${c.id === ui.cat ? 'on' : ''}" style="--c:${esc(c.color)}" data-act="cat" data-id="${esc(c.id)}">
@@ -129,10 +150,11 @@ export function viewCollection(co) {
   const approved = new Map(store.submissionsOf(s.id, 'approved').map((x) => [x.challengeId, x]));
   const total = cats.reduce((n, c) => n + store.challengesIn(c.id).length, 0);
   return `${studentNav(s, 'collection')}<main class="student collection">
-    <h1>COMPLETED CHALLENGES</h1><p class="sub">${approved.size} of ${total} cards collected. Keep going to fill every slot!</p>
+    <h1>MY RECORDS</h1><p class="sub">${approved.size} of ${total} records collected.</p>
     ${cats.map((cat) => `<section><h2>${esc(cat.icon)} ${esc(cat.name)} <span class="sub small">${store.progress(s.id, cat.id).done} / ${store.challengesIn(cat.id).length}</span></h2>
       <div class="cards">${store.challengesIn(cat.id).map((c) => { const a = approved.get(c.id); return a
-        ? `<button class="card got" style="--c:${esc(cat.color)}" data-act="open" data-id="${c.id}"><span class="art">${esc(c.icon)}</span><span class="tt">${esc(c.title)}</span><span class="meta">${esc(cat.name)} · ${fmtDate(a.decidedAt)}</span></button>`
+        ? `<button class="card got" style="--c:${esc(cat.color)}" data-act="open" data-id="${c.id}"><span class="art">${record(c, 'big')}</span><span class="tt">${esc(c.title)}</span><span class="meta">${esc(cat.name)} · ${fmtDate(a.decidedAt)}</span></button>`
+        : store.statusOf(s.id, c.id) === 'pending' ? `<button class="card wait" data-act="open" data-id="${c.id}"><span class="art">${record(c, 'big')}</span><span class="tt">${esc(c.title)}</span><span class="meta">⏳ Waiting for review</span></button>`
         : `<div class="card locked" title="Not collected yet"><span class="art">?</span><span class="tt">#${num2(c)}</span></div>`; }).join('')}</div></section>`).join('')}
   </main>${modal(s)}`;
 }
@@ -178,66 +200,19 @@ function modal(s) {
   const cat = store.category(c.categoryId), st = cardState(s, c), co = s.cohortId;
   const sub = store.latestFor(s.id, c.id);
   const r = c.rules, how = r.kind === 'text' ? '📝 Written answer' : r.kind === 'file' ? `📎 File upload (${typesLabel(r.types)})` : `📝 Written answer + 📎 file (${typesLabel(r.types)})`;
-  const turnIn = `<p class="howto"><b>How to turn it in:</b> ${how}. ${esc(r.prompt)}</p><a class="primary big" href="#/${co}/submit/${c.id}">TURN IT IN →</a>`;
+  const turnIn = `<p class="howto"><b>How to turn it in:</b> ${how}. ${esc(r.prompt)}</p><a class="primary big" href="#/${co}/submit/${c.id}">${store.draft(s.id, c.id) ? 'KEEP GOING' : st === 'denied' ? 'REMIX IT' : 'BUILD YOUR TRACK'} →</a>`;
   const sent = () => `<div class="sent"><p class="sublabel">What you sent</p>${workView(sub)}</div>`;
   const action = {
     soon: () => '<p class="warnline">Coming soon — your site lead is still setting up this card.</p>',
     available: () => turnIn,
     denied: () => `<p class="warnline">Your last try wasn’t approved (${fmtDate(sub.decidedAt)}).</p>${feedback(sub)}${r.resubmit ? turnIn : '<p class="sub">This card can’t be sent again. Talk to your site lead.</p>'}`,
     pending: () => `<button class="primary big" disabled>⏳ Waiting for review</button><p class="sub small">Sent ${ago(sub.submittedAt)}. ${store.stage(sub) === 'tutor' ? 'Your tutor will score it first, then your site lead.' : 'Your site lead will check it soon.'}</p>${sent()}`,
-    completed: () => `<p class="goodline">✓ Completed on ${fmtDate(sub.decidedAt)}. This card is in your collection!</p>${feedback(sub)}${sent()}`,
+    completed: () => `<p class="goodline">✓ Completed on ${fmtDate(sub.decidedAt)}. The record is in your collection!</p>${feedback(sub)}${sent()}`,
   }[st]();
   return `<div class="scrim" data-act="close"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt" data-stop>
     <div class="m-art" style="--c:${esc(cat.color)}"><span>${esc(c.icon)}</span><button class="x" data-act="close" aria-label="Close">✕</button></div>
     <div class="m-body"><h2 id="mt">${esc(c.title)}</h2>
-      <p class="meta">${chip(st)} <span>${esc(cat.name)}</span> · <span>${pts(c)}</span> · <span>${esc(c.format)}</span> · <span>Card #${num2(c)}</span></p>
+      <p class="meta">${st === 'denied' ? chip(st, '🔁 Remix it') : chip(st)} <span>${esc(cat.name)}</span> · <span>${pts(c)}</span> · <span>${esc(c.format)}</span> · <span>Card #${num2(c)}</span></p>
       <p>${esc(c.desc)}</p>${action}</div></div></div>`;
 }
 
-// ---------- the full turn-in form (requirement 6) ----------
-const canSend = (s, c) => { const st = store.statusOf(s.id, c.id); return store.isOpen(c) && (st === 'available' || (st === 'denied' && c.rules.resubmit)); };
-export function startForm(s, chId) {
-  const last = store.submissionsOf(s.id)[0];
-  ui.form = { studentId: s.id, routeCh: chId, challengeId: chId || '', djName: s.djName || '', text: '', files: [], reflection: [], checklist: [], selfRating: '', tutorId: last?.tutorId || '', errors: {} };
-}
-export function viewSubmit(co, chId) {
-  const s = me(co); if (!s) return go(co), undefined;
-  if (!ui.form || ui.form.studentId !== s.id || (chId && ui.form.routeCh !== chId)) startForm(s, chId);
-  const f = ui.form, e = f.errors, c = store.challenge(f.challengeId), r = c?.rules;
-  const err = (k) => (e[k] ? `<p class="ferr" id="err-${k}" role="alert">⚠ ${esc(e[k])}</p>` : '');
-  const inv = (k) => (e[k] ? `aria-invalid="true" aria-describedby="err-${k}"` : '');
-  const cats = store.activeCategories();
-  const options = cats.map((cat) => `<optgroup label="${esc(cat.name)}">${store.challengesIn(cat.id).filter((x) => store.isOpen(x)).map((x) => {
-    const st = store.statusOf(s.id, x.id), off = !canSend(s, x);
-    return `<option value="${x.id}" ${x.id === f.challengeId ? 'selected' : ''} ${off ? 'disabled' : ''}>#${num2(x)} ${esc(x.title)}${off ? ` — ${st === 'completed' ? 'done' : st === 'pending' ? 'waiting' : 'closed'}` : ''}</option>`; }).join('')}</optgroup>`).join('');
-  const tutors = store.tutorsFor(co);
-  const files = f.files.map((x, i) => `<li>📎 ${esc(x.name)} <span class="sub small">${fmtSize(x.size)}</span> <button type="button" class="ghost small" data-act="rm-file" data-i="${i}" aria-label="Remove ${esc(x.name)}">Remove</button></li>`).join('');
-  const nErr = Object.keys(e).length;
-  return `${studentNav(s, 'submit')}<main class="student submit">
-    <h1>Turn in a challenge</h1><p class="sub">Fill in every part, then send it. Your tutor scores it first, then your site lead approves it.</p>
-    ${nErr ? `<div class="errbox" role="alert"><b>${nErr} part${nErr === 1 ? ' needs' : 's need'} attention:</b> ${Object.keys(e).map((k) => `<a href="#" data-act="jump" data-k="${k}">${esc(e[k])}</a>`).join(' · ')}</div>` : ''}
-    <form class="tform" data-act="turn-in" novalidate>
-      <fieldset><legend>1. About you</legend><div class="row3">
-        <label>Student name <input value="${esc(fullName(s))}" readonly></label>
-        <label>Student ID <input value="${esc(s.id)}" readonly class="mono"></label>
-        <label>DJ name <span class="req">*</span><input id="f-djName" data-f="djName" value="${esc(f.djName)}" maxlength="40" placeholder="e.g. DJ Nova" ${inv('djName')}></label></div>
-        ${err('djName')}<p class="sub small">Name and ID come from your profile. Your DJ name is saved for next time.</p></fieldset>
-      <fieldset><legend>2. Challenge card</legend>
-        <label>Card number and title <span class="req">*</span><select id="f-challengeId" data-f="challengeId" ${inv('challengeId')}><option value="">Choose a card…</option>${options}</select></label>${err('challengeId')}
-        ${c ? `<p class="howto">${esc(c.icon)} <b>${esc(c.title)}</b> · ${pts(c)} — ${esc(c.desc)}</p>` : ''}</fieldset>
-      ${c ? `<fieldset><legend>3. Your work</legend><p class="howto">${esc(r.prompt)}</p>
-        ${r.kind !== 'file' ? `<label>Your answer <span class="req">*</span><textarea id="f-text" data-f="text" rows="5" ${inv('text')}>${esc(f.text)}</textarea></label>${err('text')}` : ''}
-        ${r.kind !== 'text' ? `<div class="filepick"><input type="file" id="f-files" class="sr" data-act="pick-files" accept="${esc(acceptOf(r.types))}" ${r.maxFiles > 1 ? 'multiple' : ''}>
-          <label for="f-files" class="ghost">📎 ${f.files.length ? 'Add another file' : 'Choose a file'}</label>
-          <span class="sub small">${esc(typesLabel(r.types))} · up to ${r.maxMB} MB · ${r.maxFiles} file${r.maxFiles === 1 ? '' : 's'} max</span></div>
-          ${files ? `<ul class="chosenlist">${files}</ul>` : ''}${err('files')}` : ''}</fieldset>
-      ${r.reflection.length ? `<fieldset><legend>4. Reflection</legend>${r.reflection.map((q, i) => `<label>${esc(q)} <span class="req">*</span><textarea id="f-ref-${i}" data-f="reflection" data-i="${i}" rows="2" ${i === 0 ? inv('reflection') : ''}>${esc(f.reflection[i] || '')}</textarea></label>`).join('')}${err('reflection')}</fieldset>` : ''}
-      <fieldset><legend>5. Self-assessment</legend>
-        ${r.checklist.length ? `<p class="sub small">Tick everything you did:</p><div class="checks">${r.checklist.map((q, i) => `<label class="tick"><input type="checkbox" data-f="checklist" data-i="${i}" ${f.checklist[i] ? 'checked' : ''}> ${esc(q)}</label>`).join('')}</div>` : ''}
-        ${r.needsSelf ? `<p class="sub small">How well do you think you did? <span class="req">*</span></p><div class="rating" id="f-selfRating" role="radiogroup" aria-label="Self-assessment rating">${[1, 2, 3, 4].map((n) => `<label class="rate"><input type="radio" name="selfRating" value="${n}" data-f="selfRating" ${String(f.selfRating) === String(n) ? 'checked' : ''}><b>${n}</b><span>${SELF_LABELS[n]}</span></label>`).join('')}</div>${err('selfRating')}` : ''}</fieldset>` : ''}
-      <fieldset><legend>${c ? '6' : '3'}. Your tutor</legend>
-        <label>Tutor / instructional staff <span class="req">*</span><select id="f-tutorId" data-f="tutorId" ${inv('tutorId')}><option value="">Choose your tutor…</option>${tutors.map((t) => `<option value="${t.id}" ${t.id === f.tutorId ? 'selected' : ''}>${esc(t.name)} — ${t.role === 'coach' ? 'Instructional Coach' : 'Tutor'}</option>`).join('')}</select></label>${err('tutorId')}
-        <p class="sub small">Your tutor gives the score (1–4) and notes from their staff login after you send this.</p></fieldset>
-      <button class="primary big" ${c ? '' : 'disabled'}>SEND FOR REVIEW</button>
-    </form></main>`;
-}

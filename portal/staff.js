@@ -1,7 +1,8 @@
 // Staff portal: demo login with roles, one central review area, students, analytics, rewards, card management.
 // Buttons a role can't use are hidden here, AND the store refuses the action (see store.js guard()).
 import { MAX_TRIES, ROLES, SCORE_ROLES } from './store.js';
-import { PALETTE, FILE_TYPES } from './data.js';
+import { FILE_TYPES } from './data.js';
+import { COLORS, iconOf } from './icons.js';
 import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, staffMe, bar, progressRow, hbars, workView, typesLabel, SELF_LABELS, SCORE_LABELS } from './shared.js';
 import { sideMenu, loginView } from './frame.js';
 
@@ -123,8 +124,7 @@ export function viewStudent(a, id) {
   return staffShell(a, 'students', `<p><a href="#/staff/students">← All students</a></p>
     <div class="profhead">${avatar(s, 'lg')}<div><h1>${esc(fullName(s))}</h1><p class="sub"><span class="mono">${esc(s.id)}</span> · ${esc(store.cohortLabel(s.cohortId))}${s.djName ? ` · DJ <b>${esc(s.djName)}</b>` : ''} · <a href="../#/student/${esc(s.id)}">Full record (skills, songs, logs)</a></p></div></div>
     ${edit ? `<div class="grid2">
-      <section class="panel"><h2>Profile colour</h2><div class="swatches">${PALETTE.map((c) => `<button class="sw ${c.toLowerCase() === s.color.toLowerCase() ? 'on' : ''}" style="--c:${c}" data-act="color" data-id="${esc(s.id)}" data-c="${c}" aria-label="Use colour ${c}"></button>`).join('')}
-        <label class="custom">Custom <input type="color" value="${esc(s.color)}" data-act="color-input" data-id="${esc(s.id)}"></label></div></section>
+      <section class="panel"><h2>Profile icon</h2><p class="sub small">Students design their own. You can change it to one plain color.</p><div class="swatches">${Object.entries(COLORS).map(([n, h]) => `<button class="sw ${iconOf(s).a === n && iconOf(s).b === n ? 'on' : ''}" style="--c:${h}" data-act="color" data-id="${esc(s.id)}" data-c="${n}" aria-label="${n}" title="${n}"></button>`).join('')}</div></section>
       <section class="panel"><h2>Mock PIN</h2><p>Current PIN: <b class="mono big">${s.pin ? esc(s.pin) : 'not set'}</b></p>
         <form class="inline" data-act="pin-form" data-id="${esc(s.id)}"><input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="4 digits" aria-label="New PIN" required><button>Save PIN</button></form>
         <button class="ghost" data-act="pin-reset" data-id="${esc(s.id)}">Reset PIN</button><p class="sub small">Reset clears the PIN; the student makes a new one at their next login. Demo only — not real security.</p>

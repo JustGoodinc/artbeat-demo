@@ -2,6 +2,7 @@
 // and shares its students, staff accounts and sign-in with the challenge portal in portal/.
 import { api as demoApi, store, resetDemo, DEMO_PASSWORD } from './demo-api.js';
 import { ROLES } from './portal/store.js';
+import { iconHtml } from './portal/icons.js';
 import { esc, demoBar, sideMenu, loginView, showCurrent } from './portal/frame.js';
 
 // ---- Program content from the staff training deck ----
@@ -51,7 +52,7 @@ function toast(msg) {
   t.textContent = msg; t.hidden = false;
   clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 2600);
 }
-const avatar = (s, size = '') => `<span class="avatar ${size}" style="--c:${esc(s.color)}" aria-hidden="true">${esc(s.name[0])}</span>`;
+const avatar = (s, size = '') => iconHtml(s.icon, s.name, size);
 const studentName = (id) =>STUDENTS.find((s) => String(s.id) === String(id))?.name || '(removed)';
 const loadStudents = async () => (STUDENTS = await api('students'));
 

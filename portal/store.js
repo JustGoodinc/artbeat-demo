@@ -4,6 +4,7 @@
 // ponytail: localStorage + demo passwords in plain text. A real build moves all of this behind a server
 // (real logins, database row-level security, file storage); see README "What needs a real backend".
 import { seed, DEMO_PASSWORD, FILE_TYPES, PALETTE } from './data.js';
+import { COLORS, NEON, goodIcon, iconOf } from './icons.js';
 
 const KEY = 'ab357-portal-v3';
 export const MAX_TRIES = 3;
@@ -122,6 +123,16 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     },
 
     // ---------- student turn-in ----------
+    fileProblem: (x, r) => (!fileOk(x, r.types) ? `“${x.name}” isn’t a file type this card takes (${r.types.map((t) => FILE_TYPES[t]?.label).join(', ')}).`
+      : x.size > r.maxMB * 1e6 ? `“${x.name}” is bigger than ${r.maxMB} MB.` : ''),
+    // Half-finished turn-ins, so a student can leave and carry on. Saved without a redraw, because it happens while typing.
+    draft: (studentId, chId) => state.drafts?.[studentId]?.[chId] || null,
+    draftsOf: (studentId) => Object.keys(state.drafts?.[studentId] || {}),
+    saveDraft(studentId, chId, draft) {
+      const mine = ((state.drafts ??= {})[studentId] ??= {});
+      if (draft) mine[chId] = structuredClone(draft); else delete mine[chId];
+      try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* full storage: kept in memory */ }
+    },
     // form: { challengeId, djName, text, files: [{name, type, size, key}], reflection: [..], checklist: [bool..], selfRating, tutorId }
     // Returns { field: message } for every problem (empty object = fine).
     checkSubmission(studentId, f = {}) {
@@ -136,11 +147,10 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
         if (st === 'denied' && !r.resubmit) e.challengeId = 'This card can’t be sent again. Ask your site lead.';
         if (r.kind !== 'file' && clean(f.text).length < 3) e.text = 'Write your answer in the box.';
         if (r.kind !== 'text') {
-          const bad = files.find((x) => !fileOk(x, r.types)), big = files.find((x) => x.size > r.maxMB * 1e6);
+          const bad = files.map((x) => api.fileProblem(x, r)).find(Boolean);
           if (!files.length) e.files = 'Add your work file.';
           else if (files.length > r.maxFiles) e.files = `This card takes up to ${r.maxFiles} file${r.maxFiles === 1 ? '' : 's'}.`;
-          else if (bad) e.files = `“${bad.name}” isn’t a file type this card takes (${r.types.map((t) => FILE_TYPES[t]?.label).join(', ')}).`;
-          else if (big) e.files = `“${big.name}” is bigger than ${r.maxMB} MB.`;
+          else if (bad) e.files = bad;
         }
         if (r.reflection.some((q, i) => !clean(f.reflection?.[i]))) e.reflection = 'Answer every reflection question.';
         if (r.needsSelf && ![1, 2, 3, 4].includes(Number(f.selfRating))) e.selfRating = 'Pick how well you think you did (1–4).';
@@ -256,12 +266,21 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
       if (profile) s.profile = { ...s.profile, ...profile };
       commit(); return ok();
     },
-    setColor(actor, studentId, color) {
+    // Icons only use the safe colours in icons.js, so the white letter can always be read.
+    setColor(actor, studentId, name) { // staff: one plain colour
       const s = api.student(studentId);
       if (!s) return fail('Unknown student.');
       const err = guard(actor, 'students', s.cohortId); if (err) return fail(err);
-      if (!/^#[0-9a-f]{6}$/i.test(color)) return fail('Pick a colour.');
-      s.color = color; commit(); return ok();
+      if (!Object.hasOwn(COLORS, name)) return fail('Pick a colour.');
+      s.icon = { ...iconOf(s), a: name, b: name }; commit(); return ok();
+    },
+    setLook(studentId, icon, djName) { // the student's own icon and DJ name
+      const s = api.student(studentId);
+      if (!s) return fail('Unknown student.');
+      if (!goodIcon(icon)) return fail('Pick a texture and colors.');
+      s.icon = { t: icon.t, a: icon.a, b: icon.b, n: icon.n }; s.color = NEON[icon.n];
+      if (clean(djName, 40)) s.djName = clean(djName, 40);
+      commit(); return ok();
     },
 
     // ---------- reward shop: requesting holds the points; approving spends them; denying gives them back ----------

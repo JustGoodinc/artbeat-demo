@@ -4,6 +4,7 @@
 // Everything else (logs, skills, songs...) is kept in this browser's localStorage. Sample data only.
 import { createStore } from './portal/store.js';
 import { DEMO_PASSWORD } from './portal/data.js';
+import { iconOf } from './portal/icons.js';
 
 export { DEMO_PASSWORD };
 export const store = createStore();
@@ -59,7 +60,7 @@ const current = () => { const s = store.staffMember(sessionStorage.getItem(STAFF
 
 // ---- students: one list, shared with the portal ----
 const toRow = (s) => ({ ...Object.fromEntries(PROFILE.map((k) => [k, s.profile?.[k] ?? ''])), id: s.id, name: `${s.first} ${s.last}`.trim(),
-  color: s.color, school: store.school(store.cohort(s.cohortId)?.school)?.name || '', cohort: s.cohortId, active: s.active === false ? '0' : '1' });
+  icon: iconOf(s), school: store.school(store.cohort(s.cohortId)?.school)?.name || '', cohort: s.cohortId, active: s.active === false ? '0' : '1' });
 const splitName = (n) => { const [first, ...rest] = String(n || '').trim().split(/\s+/); return { first, last: rest.join(' ') }; };
 
 export async function api(path, method = 'GET', body = {}) {

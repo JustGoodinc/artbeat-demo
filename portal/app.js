@@ -2,7 +2,9 @@
 // One shared mock store (store.js); screens in student.js and staff.js; this file does routing and input.
 import { store, app, ui, go, route, me, staffMe, toast, hydrateFiles, esc, STUDENT_KEY, STAFF_KEY } from './shared.js';
 import { DEMO_PASSWORD } from './data.js';
-import { putFile, clearFiles } from './files.js';
+import { clearFiles } from './files.js';
+import { randomIcon } from './icons.js';
+import * as B from './turnin.js';
 import * as S from './student.js';
 import * as T from './staff.js';
 import { demoBar, showCurrent } from './frame.js';
@@ -40,7 +42,7 @@ function render() {
   } else if (!store.cohort(a)) html = S.viewCohorts();
   else {
     ui.lastCohort = a;
-    html = { pin: () => S.viewPin(a, c), home: () => S.viewHome(a), collection: () => S.viewCollection(a), rewards: () => S.viewRewards(a), submit: () => S.viewSubmit(a, c) }[b]?.() ?? S.viewProfiles(a);
+    html = { pin: () => S.viewPin(a, c), home: () => S.viewHome(a), collection: () => S.viewCollection(a), rewards: () => S.viewRewards(a), look: () => S.viewLook(a), submit: () => (me(a) ? B.viewTurnIn(a, c) : void go(a)), dropped: () => (me(a) ? B.viewDropped(a, c) : void go(a)) }[b]?.() ?? S.viewProfiles(a);
   }
   if (html === undefined) return; // the view redirected
   document.body.className = `is-${portal}`;
@@ -60,22 +62,23 @@ app.addEventListener('click', (e) => {
     case 'portal-student': { const c = ui.lastCohort; return go(c ? (me(c) ? `${c}/home` : c) : ''); }
     case 'portal-staff': return go('staff/dashboard');
     case 'reset': if (confirm('Reset all demo data back to the starting sample?')) {
-      store.reset(); localStorage.removeItem('ab357-staffsite-v1'); clearFiles().catch(() => {}); sessionStorage.removeItem(STUDENT_KEY); sessionStorage.removeItem(STAFF_KEY);
-      Object.assign(ui, { open: null, reward: null, form: null, cohort: '' }); go(''); toast('Demo data reset.'); } return;
+      ui.form = null; store.reset(); localStorage.removeItem('ab357-staffsite-v1'); clearFiles().catch(() => {}); sessionStorage.removeItem(STUDENT_KEY); sessionStorage.removeItem(STAFF_KEY);
+      Object.assign(ui, { open: null, reward: null, form: null, look: null, cohort: '' }); go(''); toast('Demo data reset.'); } return;
     // student
     case 'pick': ui.pin = { mode: null }; return go(`${co()}/pin/${id}`);
     case 'key': return S.pinKey(el.dataset.k, render);
     case 'back-profiles': return go(co());
-    case 'logout': sessionStorage.removeItem(STUDENT_KEY); ui.open = null; ui.form = null; return go(co());
+    case 'logout': B.saveNow(); sessionStorage.removeItem(STUDENT_KEY); ui.open = null; ui.form = null; ui.look = null; return go(co());
     case 'cat': ui.cat = id; return render();
     case 'open': ui.open = id; return render();
     case 'close': ui.open = null; ui.reward = null; return render();
     case 'open-reward': ui.reward = id; return render();
     case 'request-reward': { const r = store.requestReward(me(co()).id, id); if (r.ok) ui.reward = null; return did(r, `Requested “${store.reward(id)?.name}”! Your site lead will approve it. 🎟`); }
-    case 'rm-file': ui.form.files.splice(Number(el.dataset.i), 1); return render();
-    case 'jump': { e.preventDefault(); const k = el.dataset.k;
-      const t = document.getElementById({ files: 'f-files', reflection: 'f-ref-0' }[k] || `f-${k}`);
-      (k === 'selfRating' ? t?.querySelector('input') : k === 'files' ? document.querySelector('label[for="f-files"]') : t)?.focus(); t?.scrollIntoView({ block: 'center' }); return; }
+    case 'rm-file': ui.form.files.splice(Number(el.dataset.i), 1); B.saveNow(); return render();
+    case 'step': return B.toStep(Number(el.dataset.i), render);
+    case 'step-back': return B.toStep(ui.form.at - 1, render);
+    case 'look': ui.look[el.dataset.k] = el.dataset.v; return render();
+    case 'look-mix': Object.assign(ui.look, randomIcon()); return render();
     // staff
     case 'demo-login': { const r = store.staffLogin(el.dataset.u, DEMO_PASSWORD); if (r.ok) { sessionStorage.setItem(STAFF_KEY, r.staff.id); ui.cohort = ''; go('staff/dashboard'); render(); } return; }
     case 'staff-logout': sessionStorage.removeItem(STAFF_KEY); ui.cohort = ''; go('staff'); return render();
@@ -90,60 +93,42 @@ app.addEventListener('click', (e) => {
     case 'approve-reward': { const r = store.decideReward(who, id, true); return did(r, r.ok && `Approved — ${r.request.cost} points taken from ${name(r.request.studentId)}’s total.`); }
     case 'deny-reward': { const r = store.decideReward(who, id, false); return did(r, r.ok && `Denied — ${name(r.request.studentId)}’s ${r.request.cost} points are back.`); }
     case 'unlock': return did(store.unlock(who, id), `${name(id)} can try their PIN 3 more times.`);
-    case 'color': return did(store.setColor(who, id, el.dataset.c), 'Profile colour updated.');
+    case 'color': return did(store.setColor(who, id, el.dataset.c), 'Icon color updated.');
     case 'pin-reset': if (confirm('Reset this mock PIN? The student will create a new one at next login.')) did(store.setPin(who, id, null), 'PIN reset. They’ll make a new one next login.'); return;
     case 'toggle-cat': return did(store.toggleCategory(who, id), 'Category updated.');
   }
 });
 
-// Turn-in form fields write straight into ui.form (no redraw while typing), so nothing typed is lost.
-function formField(el, redraw) {
+// Turn-in answers write straight into ui.form (no redraw while typing) and are saved as a draft a moment later.
+function formField(el) {
   const f = ui.form, k = el.dataset.f;
-  if (!f || !k) return;
+  if (!f) return;
   if (k === 'reflection') f.reflection[el.dataset.i] = el.value;
   else if (k === 'checklist') f.checklist[el.dataset.i] = el.checked;
   else f[k] = el.value;
-  delete f.errors[k];
-  if (k === 'challengeId') { f.reflection = []; f.checklist = []; f.files = []; delete f.errors.files; delete f.errors.text; delete f.errors.reflection; }
-  if (redraw && ['challengeId', 'selfRating', 'tutorId'].includes(k)) render();
+  f.errors = {}; document.getElementById('step-err')?.remove(); el.removeAttribute('aria-invalid');
+  B.saveSoon();
 }
 app.addEventListener('input', (e) => {
   const el = e.target;
-  if (el.dataset.f) formField(el, false);
+  if (el.dataset.f) formField(el);
+  if (el.dataset.lf) ui.look.djName = el.value;
   if (el.dataset.rf === 'q') { ui.rf.q = el.value; render(); }
 });
 app.addEventListener('change', (e) => {
   const el = e.target;
-  if (el.dataset.f) return formField(el, true);
   if (el.dataset.rf && el.dataset.rf !== 'q') { ui.rf[el.dataset.rf] = el.value; return render(); }
-  if (el.dataset.act === 'pick-files') { ui.form.files.push(...el.files); delete ui.form.errors.files; el.value = ''; return render(); }
+  if (el.dataset.act === 'pick-files') { const files = [...el.files]; el.value = ''; return B.addFiles(files, render); }
   if (el.dataset.act === 'cohort-filter') { ui.cohort = el.value; return render(); }
-  if (el.dataset.act === 'color-input') did(store.setColor(staffMe(), el.dataset.id, el.value), 'Profile colour updated.');
 });
 
-const newKey = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-async function turnIn() {
-  const c = co(), s = me(c), f = ui.form;
-  if (!s || !f) return;
-  const meta = f.files.map((x) => ({ name: x.name, type: x.type, size: x.size }));
-  const errors = store.checkSubmission(s.id, { ...f, files: meta });
-  if (Object.keys(errors).length) {
-    f.errors = errors; render(); toast('Some parts need attention — see the red notes.');
-    return document.querySelector('.errbox a')?.click();
-  }
-  try { for (const m of meta) { m.key = newKey(); await putFile(m.key, f.files[meta.indexOf(m)]); } }
-  catch { return toast('Couldn’t save the file in this browser (storage full?). Try a smaller file.'); }
-  const r = store.submit(s.id, { ...f, files: meta });
-  if (!r.ok) { f.errors = r.errors || {}; render(); return toast(r.error); }
-  ui.form = null; ui.openAfter = r.submission.challengeId;
-  go(`${c}/home`);
-  toast('Sent! Your tutor will score it, then your site lead reviews it. ⏳');
-}
 app.addEventListener('submit', (e) => {
   e.preventDefault();
   const form = e.target, fd = new FormData(form), data = Object.fromEntries(fd), act = form.dataset.act, id = form.dataset.id, who = staffMe();
   switch (act) {
-    case 'turn-in': return turnIn();
+    case 'turn-in': return B.next(co(), render);
+    case 'look-form': { const o = ui.look, first = o.first, r = store.setLook(me(co()).id, o, o.djName); if (!r.ok) return toast(r.error);
+      go(`${co()}/home`); return toast(first ? 'Your studio is ready! Pick your first challenge. 🎧' : 'New look saved!'); }
     case 'staff-login': { const r = store.staffLogin(data.username, data.password);
       if (!r.ok) return toast(r.error);
       sessionStorage.setItem(STAFF_KEY, r.staff.id); ui.cohort = ''; go('staff/dashboard'); return render(); }
@@ -172,6 +157,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 store.subscribe(render);
-addEventListener('hashchange', () => { ui.open = ui.openAfter || null; ui.openAfter = null; ui.reward = null; ui.notes = null; render(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { B.saveNow(); ui.form = null; ui.look = null; ui.open = null; ui.reward = null; ui.notes = null; render(); scrollTo(0, 0); });
+addEventListener('pagehide', B.saveNow);
 addEventListener('storage', (e) => { if (e.key?.startsWith('ab357-portal')) store.reload(); }); // another tab changed the mock data
 render();
