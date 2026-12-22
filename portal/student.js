@@ -90,7 +90,7 @@ export function viewLook(co) {
 export function studentNav(s, page) {
   const co = s.cohortId, a = (p, l) => `<a href="#/${co}/${p}" class="${page === p ? 'on' : ''}">${l}</a>`;
   return `<header class="snav"><img class="ab sm" src="img/logo/AB.png" alt="ArtBeat kids">
-    <nav>${a('home', 'Challenges')}${a('submit', 'Turn in work')}${a('collection', 'My Collection')}${a('rewards', 'Rewards')}</nav>
+    <nav>${a('home', 'Challenges')}${a('submit', 'Turn in work')}${a('work', 'My Work')}${a('collection', 'My Collection')}${a('rewards', 'Rewards')}</nav>
     <a class="tix" href="#/${co}/rewards" title="Points you can spend">🎟 ${store.wallet(s.id).available}</a>
     <button data-act="logout" class="ghost small">${avatar(s, 'sm')} Switch profile</button></header>`;
 }
@@ -194,7 +194,7 @@ function feedback(sub) {
     ...['tutor', 'coach', 'lead', 'manager'].map((r) => sub.scores[r]?.notes && r !== 'lead' ? `<li><b>${esc(store.staffMember(sub.scores[r].by)?.name || r)}:</b> ${esc(sub.scores[r].notes)}</li>` : '')].filter(Boolean);
   return notes.length ? `<div class="sent"><p class="sublabel">Feedback</p><ul class="clist">${notes.join('')}</ul></div>` : '';
 }
-function modal(s) {
+export function modal(s) {
   const c = ui.open && store.challenge(ui.open);
   if (!c) return '';
   const cat = store.category(c.categoryId), st = cardState(s, c), co = s.cohortId;

@@ -397,3 +397,16 @@ body.is-student .pickcard { display: grid; grid-template-columns: auto 1fr; colu
   .lookgrid { display: flex; flex-direction: column; align-items: stretch; } .lookdone { order: 2; }
   .lookside { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 84px; z-index: 5; background: var(--bg); margin: 0 calc(-1 * var(--s4)); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); } .lookside .avatar.giant { --size: 88px; }
 }
+
+/* ---------- My Work ---------- */
+.wtabs { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 var(--s5); } .wtabs button { border: 2px solid var(--line-strong); border-radius: var(--r-pill); padding: 9px 16px; min-height: 44px; font-weight: 700; color: var(--text-2); } .wtabs button span { opacity: .7; margin-left: 4px; }
+.wtabs button:hover { border-color: #fff; } .wtabs button[aria-pressed=true] { background: #fff; color: #000; border-color: #fff; }
+.mywork section { margin-bottom: var(--s6); } .mywork h2 { font-size: var(--fs-lg); }
+.wgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s4); }
+.wtile { display: flex; flex-direction: column; background: var(--surface); border: 2px solid var(--line); border-top: 5px solid var(--c); border-radius: var(--r-lg); overflow: hidden; }
+.paper { margin: 0; flex: 1; padding: var(--s4); height: 210px; overflow: auto; white-space: pre-wrap; background: #f6f1e4; color: #23202b; font-size: var(--fs-sm); }
+.wmedia { position: relative; flex: 1; min-height: 210px; display: flex; flex-direction: column; justify-content: center; background: var(--bg-deep); } .wmedia .wicon { font-size: 54px; text-align: center; line-height: 1.3; } .wmedia:has(img, video) .wicon { display: none; }
+.wmedia .evfile { margin: 0; padding: var(--s2) var(--s4); font-size: var(--fs-xs); overflow-wrap: anywhere; } .wmedia .evmedia { order: -1; width: 100%; max-height: none; margin: 0; border-radius: 0; } .wmedia img.evmedia, .wmedia video.evmedia { height: 180px; object-fit: contain; } .wmedia audio.evmedia { order: 0; padding: 0 var(--s3); }
+.wfoot { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s3); align-items: center; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); } .wfoot b { line-height: 1.2; } .wfoot .sub { margin: 0; } .wfoot button { grid-area: 1 / 2 / 3 / 3; min-height: 40px; }
+.wempty { text-align: center; padding: var(--s7) var(--s4); border: 2px dashed var(--line-strong); border-radius: var(--r-xl); }
+@media (max-width: 760px) { .snav { flex-wrap: wrap; } .snav nav { order: 5; flex: 1 0 100%; overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding: 6px 0; position: relative; } .snav .tix { margin-left: auto; } }

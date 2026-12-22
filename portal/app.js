@@ -5,6 +5,7 @@ import { DEMO_PASSWORD } from './data.js';
 import { clearFiles } from './files.js';
 import { randomIcon } from './icons.js';
 import * as B from './turnin.js';
+import { viewWork } from './work.js';
 import * as S from './student.js';
 import * as T from './staff.js';
 import { demoBar, showCurrent } from './frame.js';
@@ -42,7 +43,7 @@ function render() {
   } else if (!store.cohort(a)) html = S.viewCohorts();
   else {
     ui.lastCohort = a;
-    html = { pin: () => S.viewPin(a, c), home: () => S.viewHome(a), collection: () => S.viewCollection(a), rewards: () => S.viewRewards(a), look: () => S.viewLook(a), submit: () => (me(a) ? B.viewTurnIn(a, c) : void go(a)), dropped: () => (me(a) ? B.viewDropped(a, c) : void go(a)) }[b]?.() ?? S.viewProfiles(a);
+    html = { pin: () => S.viewPin(a, c), home: () => S.viewHome(a), collection: () => S.viewCollection(a), work: () => viewWork(a), rewards: () => S.viewRewards(a), look: () => S.viewLook(a), submit: () => (me(a) ? B.viewTurnIn(a, c) : void go(a)), dropped: () => (me(a) ? B.viewDropped(a, c) : void go(a)) }[b]?.() ?? S.viewProfiles(a);
   }
   if (html === undefined) return; // the view redirected
   document.body.className = `is-${portal}`;
@@ -68,8 +69,9 @@ app.addEventListener('click', (e) => {
     case 'pick': ui.pin = { mode: null }; return go(`${co()}/pin/${id}`);
     case 'key': return S.pinKey(el.dataset.k, render);
     case 'back-profiles': return go(co());
-    case 'logout': B.saveNow(); sessionStorage.removeItem(STUDENT_KEY); ui.open = null; ui.form = null; ui.look = null; return go(co());
+    case 'logout': B.saveNow(); ui.work = ''; sessionStorage.removeItem(STUDENT_KEY); ui.open = null; ui.form = null; ui.look = null; return go(co());
     case 'cat': ui.cat = id; return render();
+    case 'work': ui.work = el.dataset.k; return render();
     case 'open': ui.open = id; return render();
     case 'close': ui.open = null; ui.reward = null; return render();
     case 'open-reward': ui.reward = id; return render();

@@ -1,6 +1,7 @@
 // Shared pieces for the student and staff screens: the one store, screen state, and small view helpers.
 import { createStore } from './store.js';
 import { getFile } from './files.js';
+import { sampleBlob } from './samples.js';
 import { FILE_TYPES } from './data.js';
 import { esc } from './frame.js';
 import { iconHtml, iconOf } from './icons.js';
@@ -50,11 +51,16 @@ export function hbars(rows, { fmt = (v) => v, max, empty = 'No data yet.' } = {}
     <span class="ctrack"><span class="cfill" style="--p:${(r.value || 0) / top};--c:${esc(r.color || '#5b8cff')}"></span></span><b class="cval">${fmt(r.value)}</b></div>`).join('')}</div>`;
 }
 
+// One turned-in file. hydrateFiles() adds the picture or player after the page is drawn. No key = a made-up sample file.
+export function evFile(sub, f) {
+  const c = store.challenge(sub.challengeId);
+  return `<div class="evfile" data-file="${esc(f.key || `sample:${sub.id}`)}" ${f.key ? '' : `data-n="${c?.num || 1}" data-icon="${esc(c?.icon)}" data-dj="${esc(sub.djName || sub.name)}"`} data-name="${esc(f.name)}" data-type="${esc(f.type)}">📎 <b>${esc(f.name)}</b>
+    <span class="sub small">${f.key ? fmtSize(f.size || 0) : 'made-up sample'}</span></div>`;
+}
 // What a student turned in: answer text, files (loaded from IndexedDB after render), reflection and self-check.
 export function workView(sub, { compact = false } = {}) {
   const ch = store.challenge(sub.challengeId), r = ch?.rules;
-  const files = sub.files.map((f) => `<div class="evfile" ${f.key ? `data-file="${esc(f.key)}"` : ''} data-name="${esc(f.name)}" data-type="${esc(f.type)}">📎 <b>${esc(f.name)}</b>
-    <span class="sub small">${fmtSize(f.size || 0)}${f.key ? '' : ' · sample file name only (no real file in the demo)'}</span></div>`).join('');
+  const files = sub.files.map((f) => evFile(sub, f)).join('');
   const work = `${sub.text ? `<blockquote class="evtext">${esc(sub.text)}</blockquote>` : ''}${files}`;
   if (compact) return work;
   const refl = (r?.reflection || []).map((q, i) => `<dt>${esc(q)}</dt><dd>${esc(sub.reflection[i]) || '<span class="sub small">(no answer)</span>'}</dd>`).join('');
@@ -68,10 +74,11 @@ export function workView(sub, { compact = false } = {}) {
 const urls = new Map();
 export function hydrateFiles(root) {
   root.querySelectorAll('[data-file]').forEach(async (el) => {
-    const key = el.dataset.file, type = el.dataset.type || '', name = el.dataset.name;
+    const key = el.dataset.file, sample = key.startsWith('sample:'), type = el.dataset.type || '', name = el.dataset.name;
     let url = urls.get(key);
     if (!url) {
-      const blob = await getFile(key).catch(() => null);
+      const blob = sample ? sampleBlob(type, Number(el.dataset.n), el.dataset.icon, el.dataset.dj) : await getFile(key).catch(() => null);
+      if (!blob && sample) return; // e.g. a sample video: name only
       if (!blob) { el.querySelector('.sub').textContent = ' · file is not saved in this browser'; return; }
       url = URL.createObjectURL(blob); urls.set(key, url);
     }
@@ -79,7 +86,7 @@ export function hydrateFiles(root) {
     const media = type.startsWith('image/') ? `<img class="evmedia" src="${url}" alt="${esc(name)}">`
       : type.startsWith('audio/') ? `<audio class="evmedia" controls src="${url}"></audio>`
       : type.startsWith('video/') ? `<video class="evmedia" controls src="${url}"></video>` : '';
-    el.querySelector('b').outerHTML = `<a href="${url}" download="${esc(name)}">${esc(name)}</a>`;
+    if (!sample) el.querySelector('b').outerHTML = `<a href="${url}" download="${esc(name)}">${esc(name)}</a>`;
     if (media) el.insertAdjacentHTML('afterend', media);
   });
 }

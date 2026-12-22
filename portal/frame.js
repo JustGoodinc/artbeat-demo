@@ -28,7 +28,7 @@ export function sideMenu(store, a, page, { ids = store.scope(a), portal = '', si
     <div class="side-foot">Signed in as <b>${esc(a.name)}</b><br>${ROLES[a.role]} (demo)<br><button class="ghost small" data-act="staff-logout">Sign out</button></div></aside>`;
 }
 // On a phone the menu is one scrolling row: bring the current page into view.
-export function showCurrent() { const on = document.querySelector('.side nav a.on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 60; }
+export function showCurrent() { const on = document.querySelector('.side nav a.on, .snav nav a.on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 60; }
 
 export function loginView(store, portal = '') {
   return `<main class="login"><img class="logo" src="${portal}img/logo/artbeat.png" alt="ArtBeat"><h1>Staff sign in</h1>

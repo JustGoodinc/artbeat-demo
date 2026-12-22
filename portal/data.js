@@ -186,8 +186,23 @@ const leadFor = (cohortId) => STAFF.find((s) => s.role === 'lead' && s.cohorts.i
 
 // Mock "what the student turned in" for seeded submissions (file names only, no real files).
 const EXT = { audio: ['wav', 'audio/wav', 4.2e6], image: ['png', 'image/png', 1.1e6], video: ['mp4', 'video/mp4', 18e6], doc: ['pdf', 'application/pdf', 0.4e6] };
+// Made-up songs, people and places.
+const SAMPLE_TEXT = {
+  1: 'Summer: Sunset Drive, Pool Party, Ocean Static\nFriends: Day Ones, Group Chat\nDreams: Level Up, City of Stars\n\nI put Level Up in Dreams because it is about not giving up.',
+  2: 'Calm: Slow Rain, Night Bus, Paper Moon\nHype: Jump the Fence, Bass Alarm, Go Go Go\nMoody: Empty Hallway, Gray Hoodie\n\nBass Alarm is hype because the drop makes everybody move.',
+  3: 'School dance: Bass Alarm\nFamily cookout: Sunset Drive\nPep rally: Go Go Go\n\nSunset Drive fits a cookout because all ages can enjoy it.',
+  4: '1. Level Up\n2. Bass Alarm\n3. Sunset Drive\n4. Night Bus\n5. Gray Hoodie\n\nLevel Up is first because the chorus gets stuck in your head.',
+  5: 'My pick is DJ Comet and the Rooftop Set. The transitions are so smooth you can’t tell when the song changes.',
+  6: 'I picked producer Mila Waves. She made the beat for Night Bus, and I like how she uses real rain sounds.',
+  7: 'I picked the artist Neon Fox and the City Birds mural. The colors look like they are glowing.',
+  8: 'I picked the Gravity Kids crew and their Winter Jam routine. Everybody stays in time, even on the flips.',
+  9: 'Sound engineer: records and mixes music. Skill: careful listening.\nTour manager: plans the trips. Skill: being organized.\nSongwriter: writes lyrics. Skill: storytelling.',
+  10: 'Video editor: cuts clips together. Skill: timing.\nAnimator: makes drawings move. Skill: patience.\nPodcast host: interviews people. Skill: asking good questions.',
+  26: 'We played on Fun Friday at lunch in the quad. My partner did the first two songs and I did the last three.',
+  31: 'The hardest part was the turn on count 7. We practiced it slowly first, then at full speed.',
+};
 function sampleWork(first, ch) {
-  if (ch.rules.kind === 'text') return { text: `(Sample answer from ${first}) ${ch.rules.prompt}`, files: [] };
+  if (ch.rules.kind === 'text') return { text: `(Sample) ${SAMPLE_TEXT[ch.num] || `${first}’s answer.`}`, files: [] };
   const [ext, type, size] = EXT[ch.rules.types[0]];
   return { text: '', files: [{ name: `${first.toLowerCase()}-${ch.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.${ext}`, type, size, key: null }] };
 }
