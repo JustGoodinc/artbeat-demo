@@ -41,7 +41,7 @@ export function viewDashboard(a) {
 
 // ---------- central submission review ----------
 function queueTable(list) {
-  return `<div class="tablewrap"><table class="queue"><thead><tr><th>Student</th><th>School · year</th><th>Card</th><th>Tutor</th><th>Sent</th><th>Status</th><th title="Tutor score">Tutor</th><th title="Coach score">Coach</th><th title="Project lead score">Lead</th><th title="Program manager score">Mgr</th></tr></thead><tbody>
+  return `<div class="tablewrap"><table class="queue"><thead><tr><th>Student</th><th>School · year</th><th>Card</th><th>Tutor</th><th>Sent</th><th>Status</th><th title="Tutor score">Tutor</th><th title="Coach score">Coach</th><th title="Site lead score">Lead</th><th title="Program manager score">Mgr</th></tr></thead><tbody>
     ${list.map((x) => { const s = store.student(x.studentId), c = store.challenge(x.challengeId), cat = store.category(c?.categoryId);
       return `<tr data-act="open-sub" data-id="${x.id}" tabindex="0"><td><span class="cell-who">${avatar(s, 'sm')}<span><a href="#/staff/review/${x.id}">${esc(fullName(s))}</a><br><span class="mono small">${esc(s.id)}</span></span></span></td>
         <td>${cohortTag(x.cohortId)}</td><td><b>#${num2(c)}</b> ${esc(c.title)}<br><span class="sub small"><span class="dot" style="--c:${esc(cat?.color)}"></span>${esc(cat?.name)}</span></td>

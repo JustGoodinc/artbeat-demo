@@ -8,7 +8,7 @@ import { COLORS, NEON, goodIcon, iconOf } from './icons.js';
 
 const KEY = 'ab357-portal-v3';
 export const MAX_TRIES = 3;
-export const ROLES = { tutor: 'Tutor', coach: 'Instructional Coach', lead: 'Project Lead', manager: 'Program Manager' };
+export const ROLES = { tutor: 'Tutor', coach: 'Instructional Coach', lead: 'Site Lead', manager: 'Program Manager' };
 export const SCORE_ROLES = ['tutor', 'coach', 'lead', 'manager'];
 // What each role may change. Every role may view (within its cohorts) and see analytics.
 const CAN = {
