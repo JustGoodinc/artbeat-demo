@@ -46,7 +46,7 @@ function render() {
   } else if (!store.cohort(a)) html = S.viewCohorts();
   else {
     ui.lastCohort = a;
-    html = { pin: () => S.viewPin(a, c), home: () => S.viewHome(a), collection: () => S.viewCollection(a), work: () => viewWork(a), songs: () => viewSongs(a), rewards: () => S.viewRewards(a), look: () => S.viewLook(a), submit: () => (me(a) ? B.viewTurnIn(a, c) : void go(a)), dropped: () => (me(a) ? B.viewDropped(a, c) : void go(a)) }[b]?.() ?? S.viewProfiles(a);
+    html = { pin: () => S.viewPin(a, c), me: () => S.viewMe(a), home: () => S.viewHome(a), collection: () => S.viewCollection(a), work: () => viewWork(a), songs: () => viewSongs(a), rewards: () => S.viewRewards(a), look: () => S.viewLook(a), submit: () => (me(a) ? B.viewTurnIn(a, c) : void go(a)), dropped: () => (me(a) ? B.viewDropped(a, c) : void go(a)) }[b]?.() ?? S.viewProfiles(a);
   }
   if (html === undefined) return; // the view redirected
   juice.before(app);
@@ -65,7 +65,7 @@ app.addEventListener('click', (e) => {
   if (!el || (el.dataset.act === 'close' && e.target.closest('[data-stop]') && !e.target.closest('.x'))) return;
   const { act, id } = el.dataset, who = staffMe(), name = (sid) => store.student(sid)?.first;
   switch (act) {
-    case 'portal-student': { const c = ui.lastCohort; return go(c ? (me(c) ? `${c}/home` : c) : ''); }
+    case 'portal-student': { const c = ui.lastCohort; return go(c ? (me(c) ? `${c}/me` : c) : ''); }
     case 'portal-staff': return go('staff/dashboard');
     case 'reset': if (confirm('Reset all demo data back to the starting sample?')) {
       ui.form = null; store.reset(); localStorage.removeItem('ab357-staffsite-v1'); clearFiles().catch(() => {}); sessionStorage.removeItem(STUDENT_KEY); sessionStorage.removeItem(STAFF_KEY);
@@ -76,6 +76,7 @@ app.addEventListener('click', (e) => {
     case 'back-profiles': return go(co());
     case 'logout': B.saveNow(); ui.work = ''; sessionStorage.removeItem(STUDENT_KEY); ui.open = null; ui.form = null; ui.look = null; return go(co());
     case 'cat': ui.cat = id; return render();
+    case 'cat-open': ui.cat = id; return go(`${co()}/home`);
     case 'work': ui.work = el.dataset.k; return render();
     case 'open': ui.open = id; return render();
     case 'close': ui.open = null; ui.reward = null; return render();
@@ -146,7 +147,7 @@ app.addEventListener('submit', (e) => {
   switch (act) {
     case 'turn-in': return B.next(co(), render);
     case 'look-form': { const o = ui.look, first = o.first, r = store.setLook(me(co()).id, o, o.djName); if (!r.ok) return toast(r.error);
-      go(`${co()}/home`); return toast(first ? 'Your studio is ready! Pick your first challenge. 🎧' : 'New look saved!'); }
+      go(`${co()}/me`); return toast(first ? 'Your studio is ready! Pick your first challenge. 🎧' : 'New look saved!'); }
     case 'staff-login': { const r = store.staffLogin(data.username, data.password);
       if (!r.ok) return toast(r.error);
       sessionStorage.setItem(STAFF_KEY, r.staff.id); ui.cohort = ''; go('staff/dashboard'); return render(); }

@@ -60,9 +60,9 @@ export function after(app, key, ui) {
   const page = (k) => k.split('/').slice(0, 3).join('/');
   if (key !== scene) { fresh = fresh === 'page' || page(key) !== page(scene) ? 'page' : 'tab'; scene = key; } // a tab only brings in its own cards
   // Home redraws itself straight away when it marks news as seen, so entrances wait for the last redraw of this frame.
-  cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { if (fresh) enter(app, fresh === 'page' ? LISTS : '.ccard, .wtile'); fresh = ''; settle(app, ui); });
+  cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { if (fresh) enter(app, fresh === 'page' ? LISTS : '.ccard, .wtile'); fresh = ''; settle(app, ui); rollTab(app); });
 }
-const LISTS = '.profiles > li, .cohort, .cattab, .ccard, .collection .card, .rw, .pickcard, .wtile, .songlist > li, .notes > li, .keypad button, .texrow button';
+const LISTS = '.profiles > li, .cohort, .cattab, .ccard, .eqcol, .sug, .recbtn, .collection .card, .rw, .wtile, .songlist > li, .notes > li, .keypad button, .texrow button';
 function enter(app, lists) {
   let i = 0;
   if (lists === LISTS) app.querySelector('main.student > h1, .shophead, .top')?.animate({ opacity: [0, 1], translate: ['0 -14px', '0 0'] }, { duration: 240, easing: OUT });
@@ -77,9 +77,20 @@ function enter(app, lists) {
     setTimeout(() => { if (rec.isConnected) { const [x, y] = mid(rec); ring(x, y); confetti(x, y, 46); } }, 380);
   }
 }
+// The menu: the clicked icon rolls to the right and leaves its title behind it, while the last one rolls back over its own.
+let tab = '';
+function rollTab(app) {
+  const now = app.querySelector('.snav nav a.on'), was = tab && tab !== now?.id && app.querySelector('#' + tab); if (tab === (now?.id || '')) return;
+  tab = now?.id || ''; const o = { duration: 460, easing: 'cubic-bezier(.77,0,.175,1)' };
+  if (now) { const l = now.querySelector('.nl'), w = l.offsetWidth; l.animate({ width: ['0px', w + 'px'], marginRight: ['0px', getComputedStyle(l).marginRight] }, o); now.querySelector('img').animate({ rotate: ['0deg', '360deg'] }, o); }
+  if (was) { // a short-lived copy of the old title, for its icon to roll over
+    const l = Object.assign(document.createElement('span'), { className: 'nl roll', textContent: was.querySelector('.nl').textContent }); l.ariaHidden = 'true'; was.prepend(l); const w = l.offsetWidth;
+    l.animate({ width: [w + 'px', '0px'], marginRight: [getComputedStyle(l).marginRight, '0px'] }, o).finished.catch(() => {}).then(() => l.remove()); was.querySelector('img').animate({ rotate: ['0deg', '-360deg'] }, o);
+  }
+}
 function settle(app, ui) { // bars and numbers move from what the student last saw to the new value
-  app.querySelectorAll('.lvl-bar .bar span, .cattab .bar span').forEach((el, i) => {
-    const p = parseFloat(el.style.getPropertyValue('--p')) || 0, k = ui.who + ':' + i, was = bars.get(k) ?? 0; bars.set(k, p);
+  app.querySelectorAll('.lvl-bar .bar span, .cattab .bar span').forEach((el) => {
+    const p = parseFloat(el.style.getPropertyValue('--p')) || 0, k = `${ui.who}:${el.closest('.cattab')?.id || 'level'}`, was = bars.get(k) ?? 0; bars.set(k, p);
     if (was !== p) el.animate({ transform: [`scaleX(${was})`, `scaleX(${p})`] }, { duration: 650, delay: 150, easing: OUT, fill: 'backwards' });
   });
   app.querySelectorAll('[data-count]').forEach((el) => { const k = ui.who + ':' + el.dataset.count, v = Number(el.textContent), was = counts.get(k); counts.set(k, v); if (was !== undefined && was !== v) countUp(el, was, v); });
@@ -95,6 +106,7 @@ export const bump = (sel) => { if (!still.matches) document.querySelector(sel)?.
 // ---------- pointer ----------
 document.addEventListener('click', (e) => { // detail 0 = keyboard: no effects
   const el = on() && e.detail && !still.matches ? e.target.closest('#app button, #app a') : null; if (!el || el.disabled || el.closest('.demobar')) return;
+  if (el.matches('.snav a.on')) el.querySelector('img')?.animate({ rotate: ['0deg', '360deg'] }, { duration: 460, easing: OUT }); // already here: just a spin
   if (el.matches('.primary, .nextbtn, .dropit, .ccard, .rw, .profile, .cattab, .card, .snav a, .dotbtn')) ring(e.clientX, e.clientY);
   const d = el.dataset; pressed = el.id ? `#${CSS.escape(el.id)}` : d.act ? `[data-act="${d.act}"]${['id', 'k', 'v', 'i'].map((k) => (d[k] === undefined ? '' : `[data-${k}="${CSS.escape(d[k])}"]`)).join('')}` : '';
   setTimeout(() => { pressed = ''; }, 200);

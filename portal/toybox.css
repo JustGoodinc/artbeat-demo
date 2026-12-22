@@ -39,15 +39,21 @@ body.is-student :is(.primary:not(:disabled), .nextbtn, form .dropit, .ghost, .st
 
 /* ---------- top menu ---------- */
 .is-student .snav { background: linear-gradient(#2a3553, #1a2138); border-bottom: 4px solid var(--ink); box-shadow: inset 0 2px 0 rgb(255 255 255 / .12); }
-.is-student .snav nav { gap: 4px; min-width: 0; } .is-student .snav { gap: 10px; }
-.is-student .snav nav a { display: inline-flex; align-items: center; gap: 5px; padding: 7px 9px; min-height: 42px; border: 3px solid transparent; border-radius: 12px; color: #c9d1e6; font-weight: 800; white-space: nowrap; transition: transform .3s var(--pop), background-color .15s ease; }
-.is-student .snav nav a i { font-style: normal; font-size: 19px; display: inline-block; transition: transform .3s var(--pop); -webkit-text-stroke: 0; }
+.is-student .snav nav { gap: 6px; min-width: 0; } .is-student .snav { gap: 10px; position: relative; z-index: 3; }
+.is-student .snav nav a { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; min-width: 50px; min-height: 48px; border: 3px solid transparent; border-radius: 14px; color: #fff; font-weight: 800; white-space: nowrap; transition: transform .3s var(--pop), background-color .15s ease; }
+.is-student .snav nav i { line-height: 0; transition: transform .2s var(--pop); } .is-student .snav nav img { width: 34px; height: 34px; }
+/* only the open tab keeps its title in the row (.roll = the title an icon is rolling back over). The others show theirs in a bubble. */
+.is-student .snav nav :is(a.on .nl, .roll) { overflow: hidden; margin-right: 7px; padding-left: 4px; }
+.is-student .snav nav a:not(.on) .nl:not(.roll) { position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; translate: -50%; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; color: #14172a; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+.is-student .snav nav a:focus-visible .nl:not(.roll) { opacity: 1; }
+/* hover = the Roblox kit's rebirth button: pop 1.06, icon tilts 8deg, then rocks 4deg each way and floats. */
+@keyframes rock { 25% { transform: translateY(-2px) rotate(4deg); } 75% { transform: translateY(1px) rotate(-4deg); } }
 .is-student .snav nav a.on { border-color: var(--ink); background: var(--gloss), linear-gradient(#ffc93d, #f08c12); box-shadow: inset 0 -4px 0 rgb(0 0 0 / .22), 0 3px 0 var(--ink); }
-.is-student .snav nav a:active { transform: scale(.92); transition-duration: .08s; }
+.is-student .snav nav a:active { transform: scale(.94); transition-duration: .08s; }
 .is-student .tix { white-space: nowrap; border: 3px solid var(--ink); background: var(--gloss), linear-gradient(#ffdc6b, #ffb31f); box-shadow: 0 3px 0 var(--ink); }
 
 /* ---------- page titles: one banner per page ---------- */
-.is-student main.student:not(.dropped, .pinpage, .picker, .center, .home, .turnin, .shop) > h1, .is-student .shophead {
+.is-student main.student:not(.dropped, .pinpage, .picker, .center, .turnin, .shop) > h1, .is-student .shophead {
   position: relative; overflow: hidden; border: 4px solid var(--ink); border-radius: 18px; box-shadow: inset 0 3px 0 rgb(255 255 255 / .45), 0 6px 0 var(--ink);
   background: linear-gradient(105deg, transparent 58%, rgb(255 255 255 / .16) 58% 63%, transparent 63% 66%, rgb(255 255 255 / .16) 66% 74%, transparent 74%), var(--dots), linear-gradient(var(--h1, #35b8f5), var(--h2, #1267c9)); padding: 16px 22px; margin: 0 0 var(--s4);
 }
@@ -68,8 +74,8 @@ body.is-student :is(.primary:not(:disabled), .nextbtn, form .dropit, .ghost, .st
 .is-student .cattab:active { transform: translateY(3px) scale(.96); transition-duration: .08s; }
 
 /* ---------- challenge cards, records, rewards ---------- */
-.is-student :is(.rw, .cohort, .pickcard, .wtile, .songadd, .stepcard, .modal, .myreq), .is-student .card:is(.got, .wait), .is-student .songlist li { border: 4px solid var(--ink); border-radius: 16px; background: var(--navy); box-shadow: inset 0 2px 0 rgb(255 255 255 / .13), 0 5px 0 var(--ink); }
-.is-student :is(.ccard, .rw, .card.got, .cohort, .pickcard) { transition: transform .18s var(--out), box-shadow .15s ease; }
+.is-student :is(.rw, .cohort, .wtile, .songadd, .stepcard, .modal, .myreq), .is-student .card:is(.got, .wait), .is-student .songlist li { border: 4px solid var(--ink); border-radius: 16px; background: var(--navy); box-shadow: inset 0 2px 0 rgb(255 255 255 / .13), 0 5px 0 var(--ink); }
+.is-student :is(.ccard, .rw, .card.got, .cohort) { transition: transform .18s var(--out), box-shadow .15s ease; }
 .is-student :is(.thumb, .m-art) { background: var(--rays), linear-gradient(color-mix(in srgb, var(--c) 78%, #fff), color-mix(in srgb, var(--c) 55%, #0a0614)); }
 .is-student :is(.thumb > span:first-child, .m-art > span, .rw-icon) { transform: rotate(-6deg); filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)); transition: transform .35s var(--pop); }
 /* cards with a character picture: glossy bubbles behind it, and no ink outline around it */
@@ -125,7 +131,6 @@ body.is-student :is(.primary:not(:disabled), .nextbtn, form .dropit, .ghost, .st
 .is-student :is(.rate, label.tick.big, .dropzone):active { transform: scale(.95); transition-duration: .08s; }
 .is-student .rate:has(input:checked) { background: linear-gradient(#2f9bea, #1461ad); border-color: var(--ink); box-shadow: 0 0 0 3px #8fdcff; } .is-student .rate:has(input:checked) span { color: #fff; } .is-student .rate:has(input:checked) b { transform: scale(1.18) rotate(-6deg); } .is-student .rate b { transition: transform .35s var(--pop); }
 .is-student label.tick.big:has(:checked) { background: linear-gradient(#1f8f5c, #146340); } .is-student label.tick.big:has(:checked) small { color: #dff7ea; } .is-student label.tick input { accent-color: #ffc93d; transition: transform .3s var(--pop); } .is-student label.tick input:checked { transform: scale(1.18); }
-body.is-student .pickcard { background: var(--navy); border: 4px solid var(--ink); box-shadow: inset 7px 0 0 var(--c), 0 4px 0 var(--ink); padding-left: 22px; } .is-student .pickcard:active { transform: translateY(3px) scale(.96); }
 .is-student .wtabs button { border: 3px solid var(--ink); background: linear-gradient(#39435f, #283049); color: #dbe2f5; box-shadow: 0 3px 0 var(--ink); transition: transform .3s var(--pop); } .is-student .wtabs button[aria-pressed=true] { background: var(--gloss), linear-gradient(#ffc93d, #f08c12); border-color: var(--ink); } .is-student .wtabs button:active { transform: scale(.93); transition-duration: .08s; } .is-student .wtabs button span { opacity: .9; }
 .is-student .wtile { border-top: 9px solid var(--c); } .is-student .songadd summary { font-weight: 900; } .is-student .songadd { background: var(--dots), linear-gradient(#17705f, #0f4a47); }
 .is-student .songlist .note { display: inline-block; transition: transform .35s var(--pop); }
@@ -143,8 +148,8 @@ body.is-student .pickcard { background: var(--navy); border: 4px solid var(--ink
 @media (hover: hover) and (pointer: fine) {
   body.is-student :is(.primary:not(:disabled), .nextbtn, form .dropit, .ghost):not(:active):hover { transform: translateY(-3px) scale(1.04); filter: brightness(1.08); }
   .is-student .demobar .ghost:hover { transform: none; }
-  .is-student .snav nav a:not(:active):hover { transform: translateY(-2px); } .is-student .snav nav a:not(.on):hover { background-color: rgb(255 255 255 / .1); color: #fff; } .is-student .snav nav a:hover i { transform: rotate(-10deg) scale(1.2); }
-  .is-student :is(.cattab, .wtabs button, .pill, .pickcard, .cohort):not(:active):hover { transform: translateY(-3px) scale(1.02); }
+  .is-student .snav nav a:not(:active):hover { transform: scale(1.06); } .is-student .snav nav a:not(.on):hover { background-color: rgb(255 255 255 / .1); color: #fff; } .is-student .snav nav a:hover i { transform: rotate(8deg) scale(1.12); } .is-student .snav nav a:hover img { animation: rock 1.4s .2s ease-in-out infinite; } .is-student .snav nav a:hover .nl:not(.roll) { opacity: 1; }
+  .is-student :is(.cattab, .wtabs button, .pill, .cohort):not(:active):hover { transform: translateY(-3px) scale(1.02); }
   .is-student .x:not(:active):hover { transform: scale(1.1) rotate(6deg); }
   .is-student .st-completed:hover .thumb::after { opacity: .62; }
   .is-student .ccard:hover .thumb > span:first-child, .is-student .rw:hover .rw-icon { transform: rotate(5deg) scale(1.2); } .is-student .ccard:hover .thumb > .pic.pic { transform: scale(1.07) translateY(-2px); }
@@ -152,14 +157,17 @@ body.is-student .pickcard { background: var(--navy); border: 4px solid var(--ink
   .is-student .profile:not(:active):hover .avatar { transform: scale(1.1) rotate(-3deg); } .is-student .dotbtn:hover { transform: scale(1.14); }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (min-width: 761px) and (max-width: 1160px) { .is-student .snav nav a i { display: none; } }
 @media (max-width: 700px) { .is-student .top { padding: var(--s4); } .is-student main.student > h1 { padding: 12px 16px; } }
 @media (prefers-reduced-motion: reduce) { /* no movement: colour changes and fades only */
   .is-student *, .is-student *::before, .is-student *::after { animation: none !important; transition-property: opacity, filter, background-color, color !important; }
-  body.is-student :is(.primary, .nextbtn, .dropit, .ghost, .cattab, .pill, .pickcard, .cohort, .ccard, .rw, .snav nav a, .wtabs button, .x, .rate, label.tick.big):is(:hover, :active) { transform: none !important; }
+  body.is-student :is(.primary, .nextbtn, .dropit, .ghost, .cattab, .pill, .cohort, .ccard, .rw, .snav nav a, .wtabs button, .x, .rate, label.tick.big):is(:hover, :active) { transform: none !important; }
+  .is-student .snav nav a:hover i { transform: none; }
   .is-student :is(.modal .primary, .dropit, .rw, .wempty .nextbtn)::after { display: none; }
 }
 /* on top of the demo bar, so the red X is always reachable */
 .is-student .scrim { z-index: 45; } .is-student .st-completed.chip { color: var(--mint); } .is-student .st-pending.chip { color: var(--warn); }
 @media (max-width: 480px) { .is-student .rewards { grid-template-columns: 1fr 1fr; gap: 12px; } .is-student .rw { padding: 12px 8px; } }
 .is-student #app { overflow-x: clip; } /* the turn-in card slides in from 18px right */
+@media (max-width: 480px) { .is-student .snav { padding-inline: 10px; } .is-student .snav nav { gap: 0; justify-content: space-between; } .is-student .snav nav a { min-width: 44px; padding: 4px 3px; font-size: 14px; } .is-student .snav nav :is(a.on .nl, .roll) { margin-right: 3px; } }
+@media (max-width: 380px) { .is-student .snav nav a { min-width: 42px; padding-inline: 1px; font-size: 13px; } }
+@media (min-width: 481px) and (max-width: 900px) { .is-student .snav nav { justify-content: center; gap: 18px; } }

@@ -64,7 +64,7 @@ export function pinKey(k, render) {
   }
   render();
 }
-function login(s, msg, page = 'home') {
+function login(s, msg, page = 'me') {
   sessionStorage.setItem(STUDENT_KEY, s.id);
   ui.pin = { mode: null, first: '', entry: '', error: '' };
   go(`${s.cohortId}/${page}`);
@@ -81,16 +81,16 @@ export function viewLook(co) {
   return `<main class="student look"><h1>${o.first ? `Make it yours, ${esc(s.first)}!` : 'Change my look'}</h1><p class="sub">This is your icon. Everyone in your class sees it when they sign in.</p>
     <form class="lookgrid" data-act="look-form"><div class="lookside">${iconHtml(o, s.first, 'giant')}<button type="button" class="ghost small" id="lk-mix" data-act="look-mix">🎲 Surprise me</button></div>
       <div class="lookdone"><label class="djl">DJ name <span class="sub small">(you can add it later)</span><input id="lk-dj" data-lf="djName" value="${esc(o.djName)}" maxlength="40" placeholder="e.g. DJ Nova" autocomplete="off"></label>
-        <button class="nextbtn">${o.first ? 'Looks good!' : 'Save'}</button>${o.first ? '' : `<a class="sub small" href="#/${co}/home">Never mind</a>`}</div>
+        <button class="nextbtn">${o.first ? 'Looks good!' : 'Save'}</button>${o.first ? '' : `<a class="sub small" href="#/${co}/me">Never mind</a>`}</div>
       <div class="lookopts"><h2>Texture</h2><div class="texrow" role="group" aria-label="Texture">${Object.keys(TEXTURES).map((t) => opt('t', t, `${iconHtml({ ...o, t }, s.first)}<span>${t}</span>`)).join('')}</div>
         ${row('Color', COLORS, 'a')}${row('Blend into', COLORS, 'b')}${row('Ring', NEON, 'n')}</div></form></main>`;
 }
 
 // ---------- challenge page (owner's sketch: name + level, category tabs, title/thumbnail/description cards) ----------
 export function studentNav(s, page) {
-  const co = s.cohortId, a = (p, l, icon) => `<a href="#/${co}/${p}" ${page === p ? 'class="on" aria-current="page"' : ''}><i aria-hidden="true">${icon}</i>${l}</a>`;
+  const co = s.cohortId, a = (p, l) => `<a id="nav-${p}" href="#/${co}/${p}" ${page === p ? 'class="on" aria-current="page"' : ''}><span class="nl">${l}</span><i><img src="img/nav/${p}.webp" alt="" width="34" height="34" decoding="sync"></i></a>`;
   return `<header class="snav"><img class="ab sm" src="img/logo/AB.png" alt="ArtBeat kids">
-    <nav>${a('home', 'Challenges', '🎛️')}${a('submit', 'Turn in work', '🚀')}${a('songs', 'Song List', '🎵')}${a('work', 'My Work', '🎨')}${a('collection', 'My Collection', '💿')}${a('rewards', 'Rewards', '🎁')}</nav>
+    <nav aria-label="Student menu">${a('me', 'Home')}${a('home', 'Challenges')}${a('songs', 'Song List')}${a('work', 'My Work')}${a('collection', 'Collection')}${a('rewards', 'Rewards')}</nav>
     <a class="tix" href="#/${co}/rewards" title="Points you can spend">🎟 <span data-count="pts">${store.wallet(s.id).available}</span></a>
     <button data-act="logout" class="ghost small">${avatar(s, 'sm')} Switch profile</button></header>`;
 }
@@ -108,7 +108,8 @@ function card(s, c) {
     <span class="cfoot">${st === 'denied' ? chip(st, '🔁 Remix it') : chip(st)}<span title="${['', 'Common', 'Uncommon', 'Rare'][power]}">${num2(c)} <b aria-hidden="true">${['', '●', '◆', '★'][power]}</b></span></span></button>`;
 }
 
-export function viewHome(co) {
+// ---------- home: the first page after signing in. How am I doing, and what could I do next? ----------
+export function viewMe(co) {
   const s = me(co); if (!s) return go(co), undefined;
   const cats = store.activeCategories();
   const all = cats.flatMap((c) => store.challengesIn(c.id));
@@ -129,24 +130,40 @@ export function viewHome(co) {
   // Keep the notes on screen until the student navigates away (marking them seen re-renders straight away).
   if (notes) { ui.notes = { id: s.id, html: notes }; queueMicrotask(() => store.markSeen(s.id)); }
   const shown = ui.notes?.id === s.id ? ui.notes.html : '';
-  if (!cats.some((c) => c.id === ui.cat)) ui.cat = cats[0]?.id;
-  const cat = store.category(ui.cat);
-  const drafts = store.draftsOf(s.id).map(store.challenge).filter((c) => canSend(s, c));
-  return `${studentNav(s, 'home')}<main class="student home">
+  const drafts = store.draftsOf(s.id).map(store.challenge).filter((c) => canSend(s, c)), fix = denied.filter((c) => canSend(s, c)), next = fix[0] || drafts[0];
+  const rest = (l) => l.filter((c) => c !== next), keep = rest(drafts).filter((c) => !fix.includes(c)), sugs = store.suggest(s.id), records = store.submissionsOf(s.id, 'approved').filter((x) => store.challenge(x.challengeId)), total = records.length;
+  const line = (cls, label, l) => (l.length ? `<p class="waiting ${cls}">${label} ${l.map((c) => (cls ? `<a class="pill" href="#/${co}/submit/${c.id}">${esc(c.title)}</a>` : `<button class="pill" data-act="open" data-id="${c.id}">${esc(c.title)}</button>`)).join('')}</p>` : '');
+  return `${studentNav(s, 'me')}<main class="student mehome">
     <section class="top">
       <div class="welcome"><a class="mylook" href="#/${co}/look" aria-label="Change my look">${avatar(s, 'lg')}<span>✏️</span></a><div><h1>${esc(s.first)}</h1><p class="sub">${s.djName ? `<b>${esc(s.djName)}</b> · ` : ''}${esc(store.cohortLabel(co))}</p></div></div>
       <div class="level" aria-label="Level ${lv.level}"><span class="lvl-label">Level</span><span class="lvl">${lv.level}</span>
         <div class="lvl-bar">${bar({ pct: (lv.into / lv.per) * 100 }, s.color)}<span class="sub small">${lv.points} pts · ${lv.per - lv.into} to level ${lv.level + 1}</span></div></div>
     </section>
     ${shown ? `<ul class="notes">${shown}</ul>` : ''}
-    ${drafts.length ? `<p class="waiting keep">🎚️ Pick up where you left off: ${drafts.map((c) => `<a class="pill" href="#/${co}/submit/${c.id}">${esc(c.title)}</a>`).join('')}</p>` : ''}
-    ${pending.length ? `<p class="waiting">⏳ Waiting for review: ${pending.map((c) => `<button class="pill" data-act="open" data-id="${c.id}">${esc(c.title)}</button>`).join('')}</p>` : ''}
+    ${next ? `<section class="donext"><span aria-hidden="true">${esc(next.icon)}</span><div><small>Do this first</small><b>${esc(next.title)}</b></div><a class="nextbtn sm" href="#/${co}/submit/${next.id}">${fix[0] ? 'Remix it' : 'Keep going'}</a></section>` : ''}
+    ${line('fix', '🔁 Remix time:', rest(fix))}${line('keep', '🎚️ Pick up where you left off:', keep)}${line('', '⏳ Waiting for review:', pending)}
+    <div class="meduo">
+      <section class="mix"><h2>🎚️ My mix</h2><p class="sub small">${total ? 'Each block is a challenge you completed.' : 'Complete a challenge to light up your first block.'}</p>
+        <div class="eq">${cats.map((c) => { const q = store.progress(s.id, c.id); return `<button class="eqcol" style="--c:${esc(c.color)}" data-act="cat-open" data-id="${esc(c.id)}" aria-label="${esc(c.name)}: ${q.done} of ${q.total} completed. See these challenges"><span class="segs" aria-hidden="true">${Array.from({ length: q.total }, (_, i) => `<i${i < q.done ? ' class="lit"' : ''}></i>`).join('')}</span><b><i aria-hidden="true">${esc(c.icon)}</i>${esc(c.name)}</b><span>${q.done} of ${q.total}</span></button>`; }).join('')}</div></section>
+      <section class="tries"><h2>✨ Try next</h2>${sugs.length ? sugs.map(({ c, why }) => `<button class="sug" style="--c:${esc(store.category(c.categoryId)?.color)}" data-act="open" data-id="${c.id}"><span class="thumb">${picture(c)}</span><span class="sugt"><small>${esc(why)}</small><b>${esc(c.title)}</b><span>${pts(c)} · ${esc(CREW[c.format] || c.format)}</span></span></button>`).join('') : `<p class="empty">${done.length === all.length ? '🏆 You completed every available challenge! New ones will show up here.' : 'You’ve started everything that’s open. Nice!'}</p>`}
+        <a class="nextbtn sm" href="#/${co}/home">See all challenges</a></section>
+    </div>
+    <section class="shelf"><h2>💿 My newest records</h2><div>${records.slice(0, 6).map((x) => { const c = store.challenge(x.challengeId); return `<button data-act="open" data-id="${c.id}" class="recbtn">${record(c, 'big')}<span>${esc(c.title)}</span></button>`; }).join('') || '<p class="empty">Your first record will show up here.</p>'}</div>${total > 6 ? `<a class="pill" href="#/${co}/collection">See all ${total}</a>` : ''}</section>
+  </main>${modal(s)}`;
+}
+
+// ---------- challenges: every card, by group (the route is still called "home") ----------
+export function viewHome(co) {
+  const s = me(co); if (!s) return go(co), undefined;
+  const cats = store.activeCategories();
+  if (!cats.some((c) => c.id === ui.cat)) ui.cat = cats[0]?.id;
+  const cat = store.category(ui.cat);
+  return `${studentNav(s, 'home')}<main class="student home"><h1>CHALLENGES</h1>
     <nav class="cattabs" role="tablist" aria-label="Challenge categories">${cats.map((c) => { const q = store.progress(s.id, c.id);
-      return `<button role="tab" aria-selected="${c.id === ui.cat}" class="cattab ${c.id === ui.cat ? 'on' : ''}" style="--c:${esc(c.color)}" data-act="cat" data-id="${esc(c.id)}">
+      return `<button role="tab" id="cat-${esc(c.id)}" aria-selected="${c.id === ui.cat}" class="cattab ${c.id === ui.cat ? 'on' : ''}" style="--c:${esc(c.color)}" data-act="cat" data-id="${esc(c.id)}">
         <b>${esc(c.icon)} ${esc(c.name)}</b><span>${q.done}/${q.total}</span>${bar(q, c.color)}</button>`; }).join('')}</nav>
     ${cat ? `${progressRow(s.id, cat)}
     <div class="cards grid">${store.challengesIn(cat.id).map((c) => card(s, c)).join('') || '<p class="empty">No challenges here yet.</p>'}</div>` : '<p class="empty">No categories yet.</p>'}
-    <p class="sub small center">${done.length} completed · ${pending.length} waiting · ${denied.length ? `${denied.length} to try again · ` : ''}<a href="#/${co}/collection">See my collection →</a></p>
   </main>${modal(s)}`;
 }
 
@@ -207,7 +224,7 @@ export function modal(s) {
   const cat = store.category(c.categoryId), st = cardState(s, c), co = s.cohortId;
   const sub = store.latestFor(s.id, c.id);
   const r = c.rules, how = r.kind === 'text' ? '📝 Written answer' : r.kind === 'file' ? `📎 File upload (${typesLabel(r.types)})` : `📝 Written answer + 📎 file (${typesLabel(r.types)})`;
-  const turnIn = `<p class="howto"><b>How to turn it in:</b> ${how}. ${esc(r.prompt)}</p><a class="primary big" href="#/${co}/submit/${c.id}">${store.draft(s.id, c.id) ? 'KEEP GOING' : st === 'denied' ? 'REMIX IT' : 'BUILD YOUR TRACK'} →</a>`;
+  const turnIn = `<p class="howto"><b>How to turn it in:</b> ${how}. ${esc(r.prompt)}</p><a class="primary big" href="#/${co}/submit/${c.id}">${store.draft(s.id, c.id) ? 'KEEP GOING' : st === 'denied' ? 'REMIX IT' : 'TURN IN MY WORK'} →</a>`;
   const sent = () => `<div class="sent"><p class="sublabel">What you sent</p>${workView(sub)}</div>`;
   const action = {
     soon: () => '<p class="warnline">Coming soon — your site lead is still setting up this card.</p>',

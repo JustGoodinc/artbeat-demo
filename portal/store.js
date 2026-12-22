@@ -115,6 +115,23 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
         .reduce((n, s) => n + (api.challenge(s.challengeId)?.points || 0), 0);
       return { level: 1 + Math.floor(points / 10), points, into: points % 10, per: 10 };
     },
+    // Up to n cards to try next, each with the reason it was picked. Started and sent-back work is left out: Home shows that first.
+    suggest(id, n = 3) {
+      const lv = api.level(id), left = lv.per - lv.into, out = [];
+      const cats = api.activeCategories().map((cat) => ({ ...cat, ...api.progress(id, cat.id) })).filter((x) => x.total).sort((a, b) => a.pct - b.pct);
+      let open = cats.flatMap((k) => api.challengesIn(k.id)).filter((c) => api.isOpen(c) && api.statusOf(id, c.id) === 'available' && !api.draft(id, c.id));
+      const take = (why, fits) => { // the smallest card that fits, from a group that isn't in the list yet if there is one
+        const used = (c) => out.some((x) => x.c.categoryId === c.categoryId), c = open.filter(fits).sort((a, b) => used(a) - used(b) || (a.points || 0) - (b.points || 0) || a.num - b.num)[0];
+        if (c && out.length < n) { out.push({ c, why }); open = open.filter((x) => x !== c); }
+      };
+      const low = cats.find((k) => open.some((c) => c.categoryId === k.id)), best = [...cats].reverse().find((k) => k.done && open.some((c) => c.categoryId === k.id)), solo = (c) => c.format === 'Independent';
+      if (!lv.points) take('A good first challenge', solo); else take(`Enough points for level ${lv.level + 1}`, (c) => c.points >= left);
+      if (low) take(low.done ? `More to explore in ${low.name}` : `Your first ${low.name} challenge`, (c) => c.categoryId === low.id);
+      take('A quick one', (c) => solo(c) && c.points && c.points <= 4);
+      if (best) take(`You’re good at ${best.name}`, (c) => c.categoryId === best.id);
+      while (out.length < n && open.length) take('Something different', () => true);
+      return out;
+    },
     wallet(studentId) {
       const earned = api.level(studentId).points;
       const sum = (st) => state.rewardRequests.filter((r) => r.studentId === studentId && r.status === st).reduce((n, r) => n + r.cost, 0);

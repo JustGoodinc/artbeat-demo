@@ -1,6 +1,6 @@
 // "Build Your Track": turning in a challenge, one small card at a time. Each finished card adds a layer to the track,
 // and the last card drops it (sends it). The answers and rules are the same as before: store.checkSubmission / submit.
-import { store, ui, esc, fullName, num2, go, me, toast, pts, fmtSize, typesLabel, workView, SELF_LABELS } from './shared.js';
+import { store, ui, esc, fullName, num2, go, me, toast, fmtSize, typesLabel, workView, SELF_LABELS } from './shared.js';
 import { acceptOf } from './data.js';
 import { putFile } from './files.js';
 import { studentNav } from './student.js';
@@ -63,16 +63,10 @@ export function saveNow() {
 }
 
 // ---------- screens ----------
-function choose(s, co) {
-  const mine = store.activeCategories().map((cat) => [cat, store.challengesIn(cat.id).filter((c) => canSend(s, c))]).filter(([, l]) => l.length);
-  const tile = (c) => `<a class="pickcard" style="--c:${esc(store.category(c.categoryId)?.color)}" href="#/${co}/submit/${c.id}"><span>${esc(c.icon)}</span><b>${esc(c.title)}</b><small>${store.draft(s.id, c.id) ? 'Keep going' : store.statusOf(s.id, c.id) === 'denied' ? 'Remix it' : pts(c)}</small></a>`;
-  return `${studentNav(s, 'submit')}<main class="student"><h1>What did you finish?</h1><p class="sub">Tap the challenge you want to turn in.</p>
-    ${mine.map(([cat, l]) => `<section><h2 class="pickhead">${esc(cat.icon)} ${esc(cat.name)}</h2><div class="pickgrid">${l.map(tile).join('')}</div></section>`).join('') || '<p class="empty">Nothing to turn in right now. Nice work!</p>'}</main>`;
-}
 
 export function viewTurnIn(co, chId) {
   const s = me(co), c = store.challenge(chId);
-  if (!chId) return choose(s, co);
+  if (!chId) return location.replace(`#/${co}/home`), undefined; // the old Turn in page: cards are turned in from Challenges now
   if (!canSend(s, c)) return `<main class="student center"><h1>This card isn’t open right now</h1><p class="sub">It may already be waiting for review, or finished.</p><a class="primary" href="#/${co}/home">Back to challenges</a></main>`;
   if (ui.form?.studentId !== s.id || ui.form.challengeId !== c.id) ui.form = start(s, c);
   const f = ui.form, list = steps(c, f), st = list[f.at], r = c.rules, all = problems(f), last = f.at === list.length - 1;
