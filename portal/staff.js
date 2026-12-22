@@ -3,7 +3,7 @@
 import { MAX_TRIES, ROLES, SCORE_ROLES } from './store.js';
 import { FILE_TYPES } from './data.js';
 import { COLORS, iconOf } from './icons.js';
-import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, catIcon, staffMe, bar, progressRow, hbars, workView, typesLabel, SELF_LABELS, SCORE_LABELS } from './shared.js';
+import { store, ui, esc, COIN, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, catIcon, staffMe, bar, progressRow, hbars, workView, typesLabel, SELF_LABELS, SCORE_LABELS } from './shared.js';
 import { sideMenu, loginView } from './frame.js';
 import { songFields, songTags, songSearch, songKey, listenLink } from './songs.js';
 
@@ -114,7 +114,7 @@ export function viewStudents(a) {
       <td>${cohortTag(s.cohortId)}</td><td>${esc(s.djName) || '<span class="sub small">—</span>'}</td>
       ${edit ? `<td class="mono">${s.pin ? esc(s.pin) : '<span class="sub small">not set</span>'}${s.locked ? ' <span class="chip st-denied">🔒 Locked</span>' : ''}</td>` : ''}
       ${cats.map((c) => { const p = store.progress(s.id, c.id); return `<td><span class="mini">${p.done}/${p.total}</span>${bar(p, c.color)}</td>`; }).join('')}
-      <td>${store.submissionsOf(s.id, 'approved').length}</td><td>${store.submissionsOf(s.id, 'pending').length || '—'}</td><td>🎟 ${store.wallet(s.id).balance}</td></tr>`).join('')}
+      <td>${store.submissionsOf(s.id, 'approved').length}</td><td>${store.submissionsOf(s.id, 'pending').length || '—'}</td><td>${COIN} ${store.wallet(s.id).balance}</td></tr>`).join('')}
     </tbody></table></div>`);
 }
 export function viewStudent(a, id) {
@@ -131,7 +131,7 @@ export function viewStudent(a, id) {
         <button class="ghost" data-act="pin-reset" data-id="${esc(s.id)}">Reset PIN</button><p class="sub small">Reset clears the PIN; the student makes a new one at their next login. Demo only — not real security.</p>
         <p>Login: ${s.locked ? `<span class="chip st-denied">🔒 Locked — ${MAX_TRIES} wrong tries</span> <button class="approve" data-act="unlock" data-id="${esc(s.id)}">ALLOW ${MAX_TRIES} MORE TRIES</button>` : `${MAX_TRIES - (s.pinTries || 0)} of ${MAX_TRIES} tries left`}</p></section>
     </div>` : ''}
-    <section class="panel"><h2>🎟 Points &amp; rewards</h2><p>Earned <b>${w.earned}</b> · spent <b>${w.spent}</b> · on hold <b>${w.held}</b> · balance <b>${w.balance}</b></p>
+    <section class="panel"><h2>${COIN} Points &amp; rewards</h2><p>Earned <b>${w.earned}</b> · spent <b>${w.spent}</b> · on hold <b>${w.held}</b> · balance <b>${w.balance}</b></p>
       ${store.rewardRequestsOf(s.id).length ? `<ul class="subs">${store.rewardRequestsOf(s.id).map((x) => rewardRow(a, x)).join('')}</ul>` : '<p class="empty">No reward requests yet.</p>'}</section>
     <section class="panel"><h2>Category progress</h2>${cats.map((c) => progressRow(s.id, c)).join('')}</section>
     <section class="panel"><h2>Submissions (${subs.length})</h2>${subs.length ? queueTable(subs) : '<p class="empty">Nothing sent yet.</p>'}</section>`);
@@ -160,7 +160,7 @@ export function viewAnalytics(a) {
 function rewardRow(a, x) {
   const s = store.student(x.studentId), r = store.reward(x.rewardId), w = store.wallet(s.id);
   return `<li class="subrow">${avatar(s)}<div class="who2"><a href="#/staff/students/${esc(s.id)}"><b>${esc(fullName(s))}</b></a><span class="mono">${esc(s.id)} ${cohortTag(s.cohortId)}</span></div>
-    <div class="what"><b>${esc(r?.icon)} ${esc(r?.name)}</b><span>🎟 ${x.cost} points · student balance ${w.balance}</span></div>
+    <div class="what"><b>${esc(r?.icon)} ${esc(r?.name)}</b><span>${COIN} ${x.cost} points · student balance ${w.balance}</span></div>
     <div class="when">${x.status === 'pending' ? `Requested ${fmtDate(x.requestedAt)}<br><span class="sub small">${ago(x.requestedAt)}</span>` : `${DECIDED[x.status]} ${fmtDate(x.decidedAt)}`}</div>
     ${x.status === 'pending' && store.can(a, 'rewards') ? `<div class="acts"><button class="approve" data-act="approve-reward" data-id="${x.id}">APPROVE</button><button class="deny" data-act="deny-reward" data-id="${x.id}">DENY</button></div>` : chip(x.status, DECIDED[x.status] || 'Waiting')}</li>`;
 }
@@ -169,7 +169,7 @@ export function viewStaffRewards(a) {
   return staffShell(a, 'rewards', `<h1>Student Rewards</h1><p class="sub">Approving takes the points off the student’s total. Denying gives the held points back.</p>
     <section class="panel"><h2>Reward requests waiting (${pend.length})</h2>${pend.length ? `<ul class="subs">${pend.map((x) => rewardRow(a, x)).join('')}</ul>` : '<p class="empty">No reward requests waiting.</p>'}</section>
     <section class="panel"><h2>Recently decided</h2>${done.length ? `<ul class="subs">${done.map((x) => rewardRow(a, x)).join('')}</ul>` : '<p class="empty">No decisions yet.</p>'}</section>
-    <section class="panel"><h2>Reward shop (${store.state.rewards.length})</h2><ul class="catlist">${[...store.state.rewards].sort((x, y) => x.cost - y.cost).map((r) => `<li><span class="caticon" style="--c:#ffe2a8">${esc(r.icon)}</span><div><b>${esc(r.name)}</b><span class="sub small">🎟 ${r.cost} points${r.blurb ? ' · ' + esc(r.blurb) : ''}</span></div></li>`).join('')}</ul></section>
+    <section class="panel"><h2>Reward shop (${store.state.rewards.length})</h2><ul class="catlist">${[...store.state.rewards].sort((x, y) => x.cost - y.cost).map((r) => `<li><span class="caticon" style="--c:#ffe2a8">${esc(r.icon)}</span><div><b>${esc(r.name)}</b><span class="sub small">${COIN} ${r.cost} points${r.blurb ? ' · ' + esc(r.blurb) : ''}</span></div></li>`).join('')}</ul></section>
     <section class="panel"><h2>Add a reward</h2><form class="stack" data-act="reward-form">
       <label>Name <input name="name" required placeholder="e.g. $15 gift card"></label><label>Cost (points) <input name="cost" type="number" min="1" required></label>
       <label>Icon (emoji) <input name="icon" maxlength="4" placeholder="🎁"></label><label class="wide">Short description <input name="blurb"></label>

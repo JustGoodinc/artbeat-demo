@@ -2,7 +2,7 @@
 import { MAX_TRIES } from './store.js';
 import { COLORS, NEON, TEXTURES, iconHtml, iconOf } from './icons.js';
 import { canSend, record } from './turnin.js';
-import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, picture, catIcon, go, me, toast, bar, progressRow, workView, typesLabel, STUDENT_KEY } from './shared.js';
+import { store, ui, esc, COIN, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, picture, catIcon, go, me, toast, bar, progressRow, workView, typesLabel, STUDENT_KEY } from './shared.js';
 
 // ---------- cohort chooser (artbeatkids.org with no cohort in the link) ----------
 export function viewCohorts() {
@@ -91,7 +91,7 @@ export function studentNav(s, page) {
   const co = s.cohortId, a = (p, l) => `<a id="nav-${p}" href="#/${co}/${p}" ${page === p ? 'class="on" aria-current="page"' : ''}><span class="nl">${l}</span><i><img src="img/nav/${p}.webp" alt="" width="34" height="34" decoding="sync"></i></a>`;
   return `<header class="snav"><img class="ab sm" src="img/logo/AB.png" alt="ArtBeat kids">
     <nav aria-label="Student menu">${a('me', 'Home')}${a('home', 'Challenges')}${a('songs', 'Song List')}${a('work', 'My Work')}${a('collection', 'Collection')}${a('rewards', 'Rewards')}</nav>
-    <a class="tix" href="#/${co}/rewards" title="Points you can spend">🎟 <span data-count="pts">${store.wallet(s.id).available}</span></a>
+    <a class="tix" href="#/${co}/rewards" title="Points you can spend">${COIN} <span data-count="pts">${store.wallet(s.id).available}</span></a>
     <button data-act="logout" class="ghost small">${avatar(s, 'sm')} Switch profile</button></header>`;
 }
 const cardState = (s, c) => (store.isOpen(c) ? store.statusOf(s.id, c.id) : 'soon');
@@ -122,8 +122,8 @@ export function viewMe(co) {
     ? `<li class="good">${record(c)}<span><b>${esc(c.title)}</b> was approved! The record is in your collection. <b>+${c.points || 0} points</b></span></li>`
     : `<li class="warn"><span>🔁 <b>Remix time: ${esc(c.title)}</b><br>“${esc(x.decisionNote)}”</span>${canSend(s, c) ? `<a class="nextbtn sm" href="#/${co}/submit/${c.id}">Remix it</a>` : ''}</li>`; }).join('')
     + store.rewardRequestsOf(s.id).filter((x) => !x.seen).map((x) => { const r = store.reward(x.rewardId); return x.status === 'approved'
-    ? `<li class="good">🎟 Your reward <b>${esc(r?.name)}</b> was approved! Pick it up from your site lead.</li>`
-    : `<li class="warn">🎟 Your request for <b>${esc(r?.name)}</b> wasn’t approved. Your ${x.cost} points are back.</li>`; }).join('')
+    ? `<li class="good">${COIN} Your reward <b>${esc(r?.name)}</b> was approved! Pick it up from your site lead.</li>`
+    : `<li class="warn">${COIN} Your request for <b>${esc(r?.name)}</b> wasn’t approved. Your ${x.cost} points are back.</li>`; }).join('')
     + store.songsOf(s.id).filter((x) => !x.seen).map((x) => (x.status === 'approved'
     ? `<li class="good"><span>🎵 Your song <b>${esc(x.title)}</b> is on the Song List! Now everyone can use it.</span><a class="nextbtn sm" href="#/${co}/songs">See the list</a></li>`
     : `<li class="warn"><span>🎵 <b>${esc(x.title)}</b> isn’t on the Song List: “${esc(x.note)}”</span></li>`)).join('');
@@ -189,14 +189,14 @@ export function viewRewards(co) {
   const w = store.wallet(s.id), reqs = store.rewardRequestsOf(s.id);
   const rewards = [...store.state.rewards].sort((a, b) => a.cost - b.cost);
   return `${studentNav(s, 'rewards')}<main class="student shop">
-    <div class="shophead"><div><h1>🎟 REWARD SHOP</h1><p class="sub">Finish challenges to earn points. Pick a reward and request it. When your site lead approves it, the points come off your total.</p></div>
+    <div class="shophead"><div><h1>${COIN} REWARD SHOP</h1><p class="sub">Finish challenges to earn points. Pick a reward and request it. When your site lead approves it, the points come off your total.</p></div>
       <div class="tickets"><b data-count="shop">${w.available}</b><span>points to spend</span>${w.held ? `<span class="sub small">${w.held} on hold for requests</span>` : ''}</div></div>
     <div class="rewards">${rewards.map((r) => { const pend = store.rewardStatus(s.id, r.id) === 'pending', short = r.cost - w.available;
       return `<button class="rw ${pend ? 'pend' : short > 0 ? 'short' : ''}" data-act="open-reward" data-id="${esc(r.id)}">
-        <span class="rw-icon">${esc(r.icon)}</span><span class="rw-name">${esc(r.name)}</span><span class="rw-cost">🎟 ${r.cost}</span>
+        <span class="rw-icon">${esc(r.icon)}</span><span class="rw-name">${esc(r.name)}</span><span class="rw-cost">${COIN} ${r.cost}</span>
         <span class="rw-state">${pend ? '⏳ Requested' : short > 0 ? `Need ${short} more` : 'Request it!'}</span></button>`; }).join('')}</div>
     <section class="myreq"><h2>My reward requests</h2>${reqs.length ? `<ul class="clist">${reqs.map((x) => { const r = store.reward(x.rewardId);
-      return `<li>${esc(r?.icon)} ${esc(r?.name)} · 🎟 ${x.cost} ${chip(x.status === 'pending' ? 'pending' : x.status, x.status === 'pending' ? 'Waiting for approval' : DECIDED[x.status])} <span class="sub small">${fmtDate(x.decidedAt ?? x.requestedAt)}</span></li>`; }).join('')}</ul>` : '<p class="empty">No requests yet.</p>'}
+      return `<li>${esc(r?.icon)} ${esc(r?.name)} · ${COIN} ${x.cost} ${chip(x.status === 'pending' ? 'pending' : x.status, x.status === 'pending' ? 'Waiting for approval' : DECIDED[x.status])} <span class="sub small">${fmtDate(x.decidedAt ?? x.requestedAt)}</span></li>`; }).join('')}</ul>` : '<p class="empty">No requests yet.</p>'}
       <p class="sub small">Points earned: ${w.earned} · spent: ${w.spent}</p></section>
   </main>${rewardModal(s)}`;
 }
@@ -206,7 +206,7 @@ function rewardModal(s) {
   const w = store.wallet(s.id), pend = store.rewardStatus(s.id, r.id) === 'pending', short = r.cost - w.available;
   return `<div class="scrim" data-act="close"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="rt" data-stop>
     <div class="m-art" style="--c:#ffc145"><span>${esc(r.icon)}</span><button class="x" data-act="close" aria-label="Close">✕</button></div>
-    <div class="m-body"><h2 id="rt">${esc(r.name)}</h2><p class="meta"><b>🎟 ${r.cost} points</b> · you have ${w.available} to spend</p><p>${esc(r.blurb)}</p>
+    <div class="m-body"><h2 id="rt">${esc(r.name)}</h2><p class="meta"><b>${COIN} ${r.cost} points</b> · you have ${w.available} to spend</p><p>${esc(r.blurb)}</p>
       ${pend ? '<button class="primary big" disabled>⏳ Waiting for your site lead</button>'
         : short > 0 ? `<button class="primary big" disabled>Need ${short} more points</button><p class="sub small">Finish more challenges to earn them!</p>`
         : `<button class="primary big" data-act="request-reward" data-id="${esc(r.id)}">REQUEST REWARD</button><p class="sub small">Your site lead approves it, then ${r.cost} points come off your total.</p>`}</div></div></div>`;

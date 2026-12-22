@@ -1,6 +1,7 @@
 // Student-side motion that needs code: entrances, pop-ups, card tilt, count-ups and reward bursts.
 // Numbers come from the vault's "UI Motion Language and Timing" and "Game Feel and Juice". Staff pages get none of this.
 // The app redraws everything on each change, so motion is played on the NEW elements, once, and only when something really changed.
+import { COIN } from './frame.js';
 const still = matchMedia('(prefers-reduced-motion: reduce)'), fine = matchMedia('(hover: hover) and (pointer: fine)');
 const POP = 'cubic-bezier(.34,1.56,.64,1)', OUT = 'cubic-bezier(.23,1,.32,1)', INQ = 'cubic-bezier(.55,.06,.68,.19)';
 const HUES = ['#ff9655', '#ff5d8f', '#bca0ff', '#56d9ff', '#79e3af', '#ffd166'];
@@ -12,7 +13,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const fx = Object.assign(document.createElement('div'), { className: 'fx' }); fx.setAttribute('aria-hidden', 'true'); document.body.append(fx);
 function bit(cls, text, frames, opts) {
   if (fx.childElementCount > 140) return Promise.resolve();
-  const el = Object.assign(document.createElement('span'), { className: cls, textContent: text }); if (!text && cls === 'bit') el.style.background = opts.hue;
+  const el = Object.assign(document.createElement('span'), { className: cls, textContent: text === COIN ? '' : text }); if (text === COIN) el.innerHTML = COIN; if (!text && cls === 'bit') el.style.background = opts.hue;
   fx.append(el); return el.animate(frames, { fill: 'both', ...opts }).finished.catch(() => {}).finally(() => el.remove());
 }
 function ring(x, y) { bit('ring', '', [{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: .9 }, { transform: `translate(${x}px,${y}px) scale(1.5)`, opacity: 0 }], { duration: 320, easing: OUT }); }
@@ -27,7 +28,7 @@ export function confetti(x, y, n = 34) {
 // Points fly from the approval note to the counter, which bumps as each one lands.
 function flyPoints(from, to, n) {
   const [x, y] = mid(from), [tx, ty] = mid(to);
-  for (let i = 0; i < n; i++) bit('sym', '🎟', [{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 0 }, { transform: `translate(${x + rnd(-60, 60)}px,${y + rnd(-70, -20)}px) scale(1.2)`, opacity: 1, offset: .35, easing: INQ }, { transform: `translate(${tx}px,${ty}px) scale(.6)`, opacity: 1 }], { duration: 760, delay: 250 + i * 90, easing: OUT })
+  for (let i = 0; i < n; i++) bit('sym', COIN, [{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 0 }, { transform: `translate(${x + rnd(-60, 60)}px,${y + rnd(-70, -20)}px) scale(1.2)`, opacity: 1, offset: .35, easing: INQ }, { transform: `translate(${tx}px,${ty}px) scale(.6)`, opacity: 1 }], { duration: 760, delay: 250 + i * 90, easing: OUT })
     .then(() => to.isConnected && to.animate({ scale: [1.22, 1] }, { duration: 220, easing: OUT }));
 }
 function countUp(el, a, b, ms = 700) {

@@ -3,7 +3,7 @@
 import { api as demoApi, store, resetDemo, DEMO_PASSWORD } from './demo-api.js';
 import { ROLES } from './portal/store.js';
 import { iconHtml } from './portal/icons.js';
-import { esc, demoBar, sideMenu, loginView, showCurrent } from './portal/frame.js';
+import { esc, COIN, demoBar, sideMenu, loginView, showCurrent } from './portal/frame.js';
 
 // ---- Program content from the staff training deck ----
 const STATIONS = ['Practice/Skills', 'Curation', 'Performance', 'Design'];
@@ -223,7 +223,7 @@ const pages = {
     const waiting = store.submissionsOf(id, 'pending'), w = store.wallet(id);
     $('#cards').innerHTML = `<h3>Challenge cards <span class="count">${cardWork(id).done} done</span></h3>
       ${store.activeCategories().map((c) => { const p = store.progress(id, c.id); return `<h4>${esc(c.name)} <span class="bar" style="max-width:160px"><i style="width:${p.pct}%;--c:${esc(c.color)}"></i></span> ${p.done}/${p.total}</h4>`; }).join('')}
-      <p class="muted">${waiting.length ? `Waiting for review: ${waiting.map((x) => `<a href="portal/#/staff/review/${esc(x.id)}">${esc(store.challenge(x.challengeId)?.title)}</a>`).join(', ')} · ` : ''}🎟 ${w.balance} points to spend</p>
+      <p class="muted">${waiting.length ? `Waiting for review: ${waiting.map((x) => `<a href="portal/#/staff/review/${esc(x.id)}">${esc(store.challenge(x.challengeId)?.title)}</a>`).join(', ')} · ` : ''}${COIN} ${w.balance} points to spend</p>
       <a class="btn light" href="portal/#/staff/students/${esc(id)}">Open in the challenge portal</a>`;
     await drawSkills(id);
     const drawMile = async () => {

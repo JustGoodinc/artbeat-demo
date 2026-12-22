@@ -445,3 +445,6 @@ body.is-student .modal .m-body a.primary.big { position: sticky; bottom: 10px; z
 /* the three groups' drawn icons */
 .cati { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: -.42em; } .cattab .cati { width: 30px; height: 30px; margin: -6px 2px -6px 0; vertical-align: middle; } .eqcol .cati { width: 34px; height: 34px; } .orb .cati { width: 88%; height: 88%; vertical-align: 0; } .caticon .cati { width: 80%; height: 80%; vertical-align: 0; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { :is(.cattab, .eqcol):hover .cati { animation: rock 1.4s ease-in-out infinite; } }
+
+/* the points coin */
+.coin { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -.32em; } .tix .coin { width: 26px; height: 26px; margin: -5px 0 -5px -5px; vertical-align: middle; } .rw-cost .coin { width: 1.5em; height: 1.5em; } .fx .coin { width: 28px; height: 28px; }

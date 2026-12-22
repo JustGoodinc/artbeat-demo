@@ -81,7 +81,7 @@ app.addEventListener('click', (e) => {
     case 'open': ui.open = id; return render();
     case 'close': ui.open = null; ui.reward = null; return render();
     case 'open-reward': ui.reward = id; return render();
-    case 'request-reward': { const r = store.requestReward(me(co()).id, id); if (r.ok) ui.reward = null; return did(r, `Requested “${store.reward(id)?.name}”! Your site lead will approve it. 🎟`); }
+    case 'request-reward': { const r = store.requestReward(me(co()).id, id); if (r.ok) ui.reward = null; return did(r, `Requested “${store.reward(id)?.name}”! Your site lead will approve it.`); }
     case 'rm-file': ui.form.files.splice(Number(el.dataset.i), 1); B.saveNow(); return render();
     case 'song-put': return B.putSong(id);
     case 'step': return B.toStep(Number(el.dataset.i), render);

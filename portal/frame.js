@@ -3,6 +3,8 @@
 import { ROLES } from './store.js';
 import { DEMO_PASSWORD } from './data.js';
 
+// The points coin. Always next to a number and the word points, so it has no text of its own.
+export const COIN = `<img class="coin" src="${new URL('img/nav/coin.webp', import.meta.url).href}" alt="" width="24" height="24" decoding="sync">`;
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const demoBar = (url, portal) => `<div class="demobar"><span class="tag">Demo · sample data only</span>
