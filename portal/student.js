@@ -88,20 +88,24 @@ export function viewLook(co) {
 
 // ---------- challenge page (owner's sketch: name + level, category tabs, title/thumbnail/description cards) ----------
 export function studentNav(s, page) {
-  const co = s.cohortId, a = (p, l) => `<a href="#/${co}/${p}" class="${page === p ? 'on' : ''}">${l}</a>`;
+  const co = s.cohortId, a = (p, l, icon) => `<a href="#/${co}/${p}" ${page === p ? 'class="on" aria-current="page"' : ''}><i aria-hidden="true">${icon}</i>${l}</a>`;
   return `<header class="snav"><img class="ab sm" src="img/logo/AB.png" alt="ArtBeat kids">
-    <nav>${a('home', 'Challenges')}${a('submit', 'Turn in work')}${a('songs', 'Song List')}${a('work', 'My Work')}${a('collection', 'My Collection')}${a('rewards', 'Rewards')}</nav>
-    <a class="tix" href="#/${co}/rewards" title="Points you can spend">🎟 ${store.wallet(s.id).available}</a>
+    <nav>${a('home', 'Challenges', '🎛️')}${a('submit', 'Turn in work', '🚀')}${a('songs', 'Song List', '🎵')}${a('work', 'My Work', '🎨')}${a('collection', 'My Collection', '💿')}${a('rewards', 'Rewards', '🎁')}</nav>
+    <a class="tix" href="#/${co}/rewards" title="Points you can spend">🎟 <span data-count="pts">${store.wallet(s.id).available}</span></a>
     <button data-act="logout" class="ghost small">${avatar(s, 'sm')} Switch profile</button></header>`;
 }
 const cardState = (s, c) => (store.isOpen(c) ? store.statusOf(s.id, c.id) : 'soon');
+// Laid out like a trading card: points sit where HP would, the move is how you turn it in, the symbol by the number is how rare (big) it is.
+const MOVES = { text: 'Write It', file: 'Drop a File', both: 'Write & Drop' }, CREW = { Independent: 'Solo', Pair: 'Duo', Group: 'Crew' };
 function card(s, c) {
-  const st = cardState(s, c), cat = store.category(c.categoryId);
+  const st = cardState(s, c), cat = store.category(c.categoryId), p = c.points || 0, power = p >= 8 ? 3 : p >= 4 ? 2 : 1;
+  const orb = `<i class="orb" aria-hidden="true">${esc(cat?.icon)}</i>`;
   return `<button class="ccard st-${st}" style="--c:${esc(cat?.color)}" data-act="open" data-id="${c.id}">
-    <span class="ctitle">${esc(c.title)}</span>
+    <span class="ctop"><span class="stage">${esc(CREW[c.format] || c.format)}</span><span class="ctitle">${esc(c.title)}</span><span class="hp">${c.points == null ? '<small>pts</small> ?' : `<small>pts</small> ${c.points}`}</span>${orb}</span>
     <span class="thumb"><span>${esc(c.icon)}</span>${['available', 'soon'].includes(st) ? '' : `<span class="badge">${st === 'completed' ? '✓' : st === 'pending' ? '⏳' : '↩'}</span>`}</span>
-    <span class="cdesc">${esc(c.desc)}</span>
-    <span class="cfoot">${st === 'denied' ? chip(st, '🔁 Remix it') : chip(st)}<span>${pts(c)}</span></span></button>`;
+    <span class="cstrip">${esc(cat?.name)} challenge · No. ${num2(c)}</span>
+    <span class="cmove"><span class="orbs">${orb.repeat(power)}</span><b>${MOVES[c.rules.kind] || MOVES.both}</b><span class="cdesc">${esc(c.desc)}</span></span>
+    <span class="cfoot">${st === 'denied' ? chip(st, '🔁 Remix it') : chip(st)}<span title="${['', 'Common', 'Uncommon', 'Rare'][power]}">${num2(c)} <b aria-hidden="true">${['', '●', '◆', '★'][power]}</b></span></span></button>`;
 }
 
 export function viewHome(co) {
@@ -169,7 +173,7 @@ export function viewRewards(co) {
   const rewards = [...store.state.rewards].sort((a, b) => a.cost - b.cost);
   return `${studentNav(s, 'rewards')}<main class="student shop">
     <div class="shophead"><div><h1>🎟 REWARD SHOP</h1><p class="sub">Finish challenges to earn points. Pick a reward and request it. When your site lead approves it, the points come off your total.</p></div>
-      <div class="tickets"><b>${w.available}</b><span>points to spend</span>${w.held ? `<span class="sub small">${w.held} on hold for requests</span>` : ''}</div></div>
+      <div class="tickets"><b data-count="shop">${w.available}</b><span>points to spend</span>${w.held ? `<span class="sub small">${w.held} on hold for requests</span>` : ''}</div></div>
     <div class="rewards">${rewards.map((r) => { const pend = store.rewardStatus(s.id, r.id) === 'pending', short = r.cost - w.available;
       return `<button class="rw ${pend ? 'pend' : short > 0 ? 'short' : ''}" data-act="open-reward" data-id="${esc(r.id)}">
         <span class="rw-icon">${esc(r.icon)}</span><span class="rw-name">${esc(r.name)}</span><span class="rw-cost">🎟 ${r.cost}</span>

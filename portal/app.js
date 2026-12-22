@@ -10,6 +10,7 @@ import { viewSongs } from './songs.js';
 import * as S from './student.js';
 import * as T from './staff.js';
 import { demoBar, showCurrent } from './frame.js';
+import * as juice from './juice.js';
 
 // Old links (#/HMS/...) go to the Hoover class of 2027. A real host serving artbeatkids.org/hms27 lands on the same page.
 const LEGACY = { HMS: 'hms27' };
@@ -48,8 +49,10 @@ function render() {
     html = { pin: () => S.viewPin(a, c), home: () => S.viewHome(a), collection: () => S.viewCollection(a), work: () => viewWork(a), songs: () => viewSongs(a), rewards: () => S.viewRewards(a), look: () => S.viewLook(a), submit: () => (me(a) ? B.viewTurnIn(a, c) : void go(a)), dropped: () => (me(a) ? B.viewDropped(a, c) : void go(a)) }[b]?.() ?? S.viewProfiles(a);
   }
   if (html === undefined) return; // the view redirected
+  juice.before(app);
   document.body.className = `is-${portal}`;
   app.innerHTML = shell(html, portal, a);
+  juice.after(app, [a, b, c, b === 'home' && ui.cat, b === 'work' && ui.work].join('/'), { notes: ui.notes, who: portal === 'student' && me(a)?.id });
   hydrateFiles(app); showCurrent();
   const el = focusId && document.getElementById(focusId);
   if (el) { el.focus(); if (caret) try { el.setSelectionRange(...caret); } catch {} }
@@ -82,8 +85,8 @@ app.addEventListener('click', (e) => {
     case 'song-put': return B.putSong(id);
     case 'step': return B.toStep(Number(el.dataset.i), render);
     case 'step-back': return B.toStep(ui.form.at - 1, render);
-    case 'look': ui.look[el.dataset.k] = el.dataset.v; return render();
-    case 'look-mix': Object.assign(ui.look, randomIcon()); return render();
+    case 'look': ui.look[el.dataset.k] = el.dataset.v; render(); return juice.bump('.avatar.giant');
+    case 'look-mix': Object.assign(ui.look, randomIcon()); render(); return juice.bump('.avatar.giant');
     // staff
     case 'demo-login': { const r = store.staffLogin(el.dataset.u, DEMO_PASSWORD); if (r.ok) { sessionStorage.setItem(STAFF_KEY, r.staff.id); ui.cohort = ''; go('staff/dashboard'); render(); } return; }
     case 'staff-logout': sessionStorage.removeItem(STAFF_KEY); ui.cohort = ''; go('staff'); return render();
