@@ -2,7 +2,7 @@
 import { createStore } from './store.js';
 import { getFile } from './files.js';
 import { sampleBlob } from './samples.js';
-import { CHALLENGES, FILE_TYPES } from './data.js';
+import { CHALLENGES, FILE_TYPES, CATEGORIES } from './data.js';
 import { esc } from './frame.js';
 import { iconHtml, iconOf } from './icons.js';
 
@@ -20,6 +20,9 @@ export const fullName = (s) => `${s.first} ${s.last}`;
 export const num2 = (c) => String(c.num).padStart(2, '0');
 // The original cards have a character picture (made with character-rig, one per card id). Cards staff add, or give a new icon, show their emoji.
 const DRAWN = new Map(CHALLENGES.map((c) => [c.id, c.icon]));
+// A group's drawn icon, as long as staff haven't picked another one for it.
+const GROUPS = new Map(CATEGORIES.map((c) => [c.id, c.icon]));
+export const catIcon = (c) => (c && GROUPS.get(c.id) === c.icon ? `<img class="cati" src="img/nav/${c.id}.webp" alt="" width="28" height="28" decoding="sync">` : esc(c?.icon));
 export const picture = (c) => (DRAWN.get(c.id) === c.icon ? `<span class="pic"><img src="img/cards/${c.id}.webp" alt="" width="720" height="480" loading="lazy"></span>` : `<span>${esc(c.icon)}</span>`);
 export const avatar = (s, size = '') => iconHtml(iconOf(s), s.first, size);
 export const STATUS = { available: 'Available', pending: 'Pending Review', completed: 'Completed', denied: 'Denied · try again', approved: 'Approved', soon: 'Coming soon' };
@@ -44,7 +47,7 @@ export function toast(msg) { toastEl.textContent = msg; toastEl.hidden = !msg; c
 export const bar = (p, color) => `<div class="bar" role="progressbar" aria-valuenow="${p.pct}" aria-valuemin="0" aria-valuemax="100"><span style="--p:${p.pct / 100};--c:${esc(color)}"></span></div>`;
 export const progressRow = (studentId, cat) => {
   const p = store.progress(studentId, cat.id);
-  return `<div class="prog"><div class="prog-head"><b>${esc(cat.icon)} ${esc(cat.name.toUpperCase())}</b><span>${p.total ? `${p.done} / ${p.total} Challenges Completed · ${p.pct}%` : 'No challenges yet'}</span></div>${bar(p, cat.color)}</div>`;
+  return `<div class="prog"><div class="prog-head"><b>${catIcon(cat)} ${esc(cat.name.toUpperCase())}</b><span>${p.total ? `${p.done} / ${p.total} Challenges Completed · ${p.pct}%` : 'No challenges yet'}</span></div>${bar(p, cat.color)}</div>`;
 };
 // Horizontal bar chart from [{label, value, color}]. Plain HTML so it needs no chart library.
 export function hbars(rows, { fmt = (v) => v, max, empty = 'No data yet.' } = {}) {

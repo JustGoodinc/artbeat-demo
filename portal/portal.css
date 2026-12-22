@@ -441,3 +441,7 @@ form .dropit { flex: 1; background: var(--b); color: #000; font: 900 var(--fs-xl
 /* the button that turns work in stays in reach while the card's instructions scroll */
 body.is-student .modal .m-body a.primary.big { position: sticky; bottom: 10px; z-index: 2; }
 .eqcol b { display: grid; justify-items: center; } .eqcol b i { font-style: normal; font-size: 22px; line-height: 1.2; }
+
+/* the three groups' drawn icons */
+.cati { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: -.42em; } .cattab .cati { width: 30px; height: 30px; margin: -6px 2px -6px 0; vertical-align: middle; } .eqcol .cati { width: 34px; height: 34px; } .orb .cati { width: 88%; height: 88%; vertical-align: 0; } .caticon .cati { width: 80%; height: 80%; vertical-align: 0; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { :is(.cattab, .eqcol):hover .cati { animation: rock 1.4s ease-in-out infinite; } }

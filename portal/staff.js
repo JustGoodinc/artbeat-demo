@@ -3,7 +3,7 @@
 import { MAX_TRIES, ROLES, SCORE_ROLES } from './store.js';
 import { FILE_TYPES } from './data.js';
 import { COLORS, iconOf } from './icons.js';
-import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, staffMe, bar, progressRow, hbars, workView, typesLabel, SELF_LABELS, SCORE_LABELS } from './shared.js';
+import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, catIcon, staffMe, bar, progressRow, hbars, workView, typesLabel, SELF_LABELS, SCORE_LABELS } from './shared.js';
 import { sideMenu, loginView } from './frame.js';
 import { songFields, songTags, songSearch, songKey, listenLink } from './songs.js';
 
@@ -241,7 +241,7 @@ export function viewChallengeEdit(a, id) {
 export function viewCategories(a) {
   return staffShell(a, 'categories', `<h1>Challenge Categories</h1><p class="sub">Each category gets its own tab for students and its own progress bar.</p>
     <section class="panel"><ul class="catlist">${store.state.categories.map((c) => { const n = store.challengesIn(c.id).length;
-      return `<li class="${c.active ? '' : 'off'}"><span class="caticon" style="--c:${esc(c.color)}">${esc(c.icon)}</span><div><b>${esc(c.name)}</b><span class="sub small">${n} challenge${n === 1 ? '' : 's'}${c.blurb ? ' · ' + esc(c.blurb) : ''}</span></div>
+      return `<li class="${c.active ? '' : 'off'}"><span class="caticon" style="--c:${esc(c.color)}">${catIcon(c)}</span><div><b>${esc(c.name)}</b><span class="sub small">${n} challenge${n === 1 ? '' : 's'}${c.blurb ? ' · ' + esc(c.blurb) : ''}</span></div>
         <button class="ghost" data-act="toggle-cat" data-id="${esc(c.id)}">${c.active ? 'Active — hide' : 'Hidden — show'}</button></li>`; }).join('')}</ul></section>
     <section class="panel"><h2>Add a category</h2><form class="stack" data-act="cat-form">
       <label>Name <input name="name" required placeholder="e.g. Business"></label><label>Icon (emoji) <input name="icon" maxlength="4" placeholder="💼"></label>

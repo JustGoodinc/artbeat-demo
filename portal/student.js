@@ -2,7 +2,7 @@
 import { MAX_TRIES } from './store.js';
 import { COLORS, NEON, TEXTURES, iconHtml, iconOf } from './icons.js';
 import { canSend, record } from './turnin.js';
-import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, picture, go, me, toast, bar, progressRow, workView, typesLabel, STUDENT_KEY } from './shared.js';
+import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, picture, catIcon, go, me, toast, bar, progressRow, workView, typesLabel, STUDENT_KEY } from './shared.js';
 
 // ---------- cohort chooser (artbeatkids.org with no cohort in the link) ----------
 export function viewCohorts() {
@@ -99,7 +99,7 @@ const cardState = (s, c) => (store.isOpen(c) ? store.statusOf(s.id, c.id) : 'soo
 const MOVES = { text: 'Write It', file: 'Drop a File', both: 'Write & Drop' }, CREW = { Independent: 'Solo', Pair: 'Duo', Group: 'Crew' };
 function card(s, c) {
   const st = cardState(s, c), cat = store.category(c.categoryId), p = c.points || 0, power = p >= 8 ? 3 : p >= 4 ? 2 : 1;
-  const orb = `<i class="orb" aria-hidden="true">${esc(cat?.icon)}</i>`;
+  const orb = `<i class="orb" aria-hidden="true">${catIcon(cat)}</i>`;
   return `<button class="ccard st-${st}" style="--c:${esc(cat?.color)}" data-act="open" data-id="${c.id}">
     <span class="ctop"><span class="stage">${esc(CREW[c.format] || c.format)}</span><span class="ctitle">${esc(c.title)}</span><span class="hp">${c.points == null ? '<small>pts</small> ?' : `<small>pts</small> ${c.points}`}</span>${orb}</span>
     <span class="thumb">${picture(c)}${['available', 'soon'].includes(st) ? '' : `<span class="badge">${st === 'completed' ? '✓' : st === 'pending' ? '⏳' : '↩'}</span>`}</span>
@@ -144,7 +144,7 @@ export function viewMe(co) {
     ${line('fix', '🔁 Remix time:', rest(fix))}${line('keep', '🎚️ Pick up where you left off:', keep)}${line('', '⏳ Waiting for review:', pending)}
     <div class="meduo">
       <section class="mix"><h2>🎚️ My mix</h2><p class="sub small">${total ? 'Each block is a challenge you completed.' : 'Complete a challenge to light up your first block.'}</p>
-        <div class="eq">${cats.map((c) => { const q = store.progress(s.id, c.id); return `<button class="eqcol" style="--c:${esc(c.color)}" data-act="cat-open" data-id="${esc(c.id)}" aria-label="${esc(c.name)}: ${q.done} of ${q.total} completed. See these challenges"><span class="segs" aria-hidden="true">${Array.from({ length: q.total }, (_, i) => `<i${i < q.done ? ' class="lit"' : ''}></i>`).join('')}</span><b><i aria-hidden="true">${esc(c.icon)}</i>${esc(c.name)}</b><span>${q.done} of ${q.total}</span></button>`; }).join('')}</div></section>
+        <div class="eq">${cats.map((c) => { const q = store.progress(s.id, c.id); return `<button class="eqcol" style="--c:${esc(c.color)}" data-act="cat-open" data-id="${esc(c.id)}" aria-label="${esc(c.name)}: ${q.done} of ${q.total} completed. See these challenges"><span class="segs" aria-hidden="true">${Array.from({ length: q.total }, (_, i) => `<i${i < q.done ? ' class="lit"' : ''}></i>`).join('')}</span><b><i aria-hidden="true">${catIcon(c)}</i>${esc(c.name)}</b><span>${q.done} of ${q.total}</span></button>`; }).join('')}</div></section>
       <section class="tries"><h2>✨ Try next</h2>${sugs.length ? sugs.map(({ c, why }) => `<button class="sug" style="--c:${esc(store.category(c.categoryId)?.color)}" data-act="open" data-id="${c.id}"><span class="thumb">${picture(c)}</span><span class="sugt"><small>${esc(why)}</small><b>${esc(c.title)}</b><span>${pts(c)} · ${esc(CREW[c.format] || c.format)}</span></span></button>`).join('') : `<p class="empty">${done.length === all.length ? '🏆 You completed every available challenge! New ones will show up here.' : 'You’ve started everything that’s open. Nice!'}</p>`}
         <a class="nextbtn sm" href="#/${co}/home">See all challenges</a></section>
     </div>
@@ -161,7 +161,7 @@ export function viewHome(co) {
   return `${studentNav(s, 'home')}<main class="student home"><h1>CHALLENGES</h1>
     <nav class="cattabs" role="tablist" aria-label="Challenge categories">${cats.map((c) => { const q = store.progress(s.id, c.id);
       return `<button role="tab" id="cat-${esc(c.id)}" aria-selected="${c.id === ui.cat}" class="cattab ${c.id === ui.cat ? 'on' : ''}" style="--c:${esc(c.color)}" data-act="cat" data-id="${esc(c.id)}">
-        <b>${esc(c.icon)} ${esc(c.name)}</b><span>${q.done}/${q.total}</span>${bar(q, c.color)}</button>`; }).join('')}</nav>
+        <b>${catIcon(c)} ${esc(c.name)}</b><span>${q.done}/${q.total}</span>${bar(q, c.color)}</button>`; }).join('')}</nav>
     ${cat ? `${progressRow(s.id, cat)}
     <div class="cards grid">${store.challengesIn(cat.id).map((c) => card(s, c)).join('') || '<p class="empty">No challenges here yet.</p>'}</div>` : '<p class="empty">No categories yet.</p>'}
   </main>${modal(s)}`;
@@ -175,7 +175,7 @@ export function viewCollection(co) {
   const total = cats.reduce((n, c) => n + store.challengesIn(c.id).length, 0);
   return `${studentNav(s, 'collection')}<main class="student collection">
     <h1>MY RECORDS</h1><p class="sub">${approved.size} of ${total} records collected.</p>
-    ${cats.map((cat) => `<section><h2>${esc(cat.icon)} ${esc(cat.name)} <span class="sub small">${store.progress(s.id, cat.id).done} / ${store.challengesIn(cat.id).length}</span></h2>
+    ${cats.map((cat) => `<section><h2>${catIcon(cat)} ${esc(cat.name)} <span class="sub small">${store.progress(s.id, cat.id).done} / ${store.challengesIn(cat.id).length}</span></h2>
       <div class="cards">${store.challengesIn(cat.id).map((c) => { const a = approved.get(c.id); return a
         ? `<button class="card got" style="--c:${esc(cat.color)}" data-act="open" data-id="${c.id}"><span class="art">${record(c, 'big')}</span><span class="tt">${esc(c.title)}</span><span class="meta">${esc(cat.name)} · ${fmtDate(a.decidedAt)}</span></button>`
         : store.statusOf(s.id, c.id) === 'pending' ? `<button class="card wait" data-act="open" data-id="${c.id}"><span class="art">${record(c, 'big')}</span><span class="tt">${esc(c.title)}</span><span class="meta">⏳ Waiting for review</span></button>`
