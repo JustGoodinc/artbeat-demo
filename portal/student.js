@@ -2,7 +2,7 @@
 import { MAX_TRIES } from './store.js';
 import { COLORS, NEON, TEXTURES, iconHtml, iconOf } from './icons.js';
 import { canSend, record } from './turnin.js';
-import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, go, me, toast, bar, progressRow, workView, typesLabel, STUDENT_KEY } from './shared.js';
+import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, picture, go, me, toast, bar, progressRow, workView, typesLabel, STUDENT_KEY } from './shared.js';
 
 // ---------- cohort chooser (artbeatkids.org with no cohort in the link) ----------
 export function viewCohorts() {
@@ -102,7 +102,7 @@ function card(s, c) {
   const orb = `<i class="orb" aria-hidden="true">${esc(cat?.icon)}</i>`;
   return `<button class="ccard st-${st}" style="--c:${esc(cat?.color)}" data-act="open" data-id="${c.id}">
     <span class="ctop"><span class="stage">${esc(CREW[c.format] || c.format)}</span><span class="ctitle">${esc(c.title)}</span><span class="hp">${c.points == null ? '<small>pts</small> ?' : `<small>pts</small> ${c.points}`}</span>${orb}</span>
-    <span class="thumb"><span>${esc(c.icon)}</span>${['available', 'soon'].includes(st) ? '' : `<span class="badge">${st === 'completed' ? '✓' : st === 'pending' ? '⏳' : '↩'}</span>`}</span>
+    <span class="thumb">${picture(c)}${['available', 'soon'].includes(st) ? '' : `<span class="badge">${st === 'completed' ? '✓' : st === 'pending' ? '⏳' : '↩'}</span>`}</span>
     <span class="cstrip">${esc(cat?.name)} challenge · No. ${num2(c)}</span>
     <span class="cmove"><span class="orbs">${orb.repeat(power)}</span><b>${MOVES[c.rules.kind] || MOVES.both}</b><span class="cdesc">${esc(c.desc)}</span></span>
     <span class="cfoot">${st === 'denied' ? chip(st, '🔁 Remix it') : chip(st)}<span title="${['', 'Common', 'Uncommon', 'Rare'][power]}">${num2(c)} <b aria-hidden="true">${['', '●', '◆', '★'][power]}</b></span></span></button>`;
@@ -217,7 +217,7 @@ export function modal(s) {
     completed: () => `<p class="goodline">✓ Completed on ${fmtDate(sub.decidedAt)}. The record is in your collection!</p>${feedback(sub)}${sent()}`,
   }[st]();
   return `<div class="scrim" data-act="close"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt" data-stop>
-    <div class="m-art" style="--c:${esc(cat.color)}"><span>${esc(c.icon)}</span><button class="x" data-act="close" aria-label="Close">✕</button></div>
+    <div class="m-art" style="--c:${esc(cat.color)}">${picture(c)}<button class="x" data-act="close" aria-label="Close">✕</button></div>
     <div class="m-body"><h2 id="mt">${esc(c.title)}</h2>
       <p class="meta">${st === 'denied' ? chip(st, '🔁 Remix it') : chip(st)} <span>${esc(cat.name)}</span> · <span>${pts(c)}</span> · <span>${esc(c.format)}</span> · <span>Card #${num2(c)}</span></p>
       <p>${esc(c.desc)}</p>${action}</div></div></div>`;

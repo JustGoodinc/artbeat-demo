@@ -101,10 +101,22 @@ document.addEventListener('click', (e) => { // detail 0 = keyboard: no effects
 }, true);
 // Cards lean toward the mouse. Capped at 4 x 2.5 degrees: more than that and corners slide away from the pointer (Game Dev Bible).
 let card = null; const TILT = '.ccard, .rw, .card.got';
-const rest = () => { if (card) card.style.transform = ''; card = null; };
+const rest = () => { if (card) { card.style.transform = ''; sit(card); } card = null; };
+// The character on a card moves while the mouse is on it: a strip of 10 drawn frames, fetched the first time, played forward and back.
+const FRAMES = 10, moves = new WeakMap();
+async function dance(el) {
+  const pic = el.querySelector('.thumb > .pic'), img = pic?.querySelector('img'); if (!img) return;
+  const src = img.getAttribute('src').replace('.webp', '-move.webp'), strip = new Image(); strip.src = src;
+  try { await strip.decode(); } catch { return; } // no strip: the still picture stays
+  if (card !== el || !el.isConnected) return;
+  moves.get(pic)?.cancel(); pic.style.backgroundImage = `url("${src}")`; pic.classList.add('moving');
+  const a = pic.animate({ backgroundPosition: ['0 0%', '0 100%'] }, { duration: 520, iterations: Infinity, direction: 'alternate', easing: `steps(${FRAMES}, jump-none)` }); moves.set(pic, a);
+  a.finished.catch(() => {}).then(() => { if (moves.get(pic) === a) { pic.classList.remove('moving'); pic.style.backgroundImage = ''; moves.delete(pic); } });
+}
+function sit(el) { const a = moves.get(el.querySelector('.thumb > .pic')), t = a?.effect.getComputedTiming(); if (t && t.iterations === Infinity) a.effect.updateTiming({ iterations: 2 * Math.ceil((t.currentIteration + 1) / 2) }); } // finish the move, back at the still picture
 document.addEventListener('pointermove', (e) => {
   if (!on() || still.matches || !fine.matches || e.pointerType !== 'mouse') return;
-  const el = e.target.closest?.(TILT); if (el !== card) rest(); if (!el) return; card = el;
+  const el = e.target.closest?.(TILT); const came = el !== card; if (came) rest(); if (!el) return; card = el; if (came) dance(el);
   const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
   if (el.matches('.ccard.st-completed')) { el.style.setProperty('--hx', `${50 - x * 90}%`); el.style.setProperty('--hy', `${50 - y * 90}%`); }
   el.style.transform = `perspective(700px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg) scale(${e.buttons ? .95 : 1.04})`;

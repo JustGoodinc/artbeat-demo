@@ -2,7 +2,7 @@
 import { createStore } from './store.js';
 import { getFile } from './files.js';
 import { sampleBlob } from './samples.js';
-import { FILE_TYPES } from './data.js';
+import { CHALLENGES, FILE_TYPES } from './data.js';
 import { esc } from './frame.js';
 import { iconHtml, iconOf } from './icons.js';
 
@@ -18,6 +18,9 @@ export const ago = (t) => { const d = Math.floor((Date.now() - t) / 864e5); retu
 export const fmtSize = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 export const fullName = (s) => `${s.first} ${s.last}`;
 export const num2 = (c) => String(c.num).padStart(2, '0');
+// The original cards have a character picture (made with character-rig, one per card id). Cards staff add, or give a new icon, show their emoji.
+const DRAWN = new Map(CHALLENGES.map((c) => [c.id, c.icon]));
+export const picture = (c) => (DRAWN.get(c.id) === c.icon ? `<span class="pic"><img src="img/cards/${c.id}.webp" alt="" width="720" height="480" loading="lazy" decoding="async"></span>` : `<span>${esc(c.icon)}</span>`);
 export const avatar = (s, size = '') => iconHtml(iconOf(s), s.first, size);
 export const STATUS = { available: 'Available', pending: 'Pending Review', completed: 'Completed', denied: 'Denied · try again', approved: 'Approved', soon: 'Coming soon' };
 export const chip = (st, label = STATUS[st]) => `<span class="chip st-${st}">${label}</span>`;

@@ -72,6 +72,12 @@ body.is-student :is(.primary:not(:disabled), .nextbtn, form .dropit, .ghost, .st
 .is-student :is(.ccard, .rw, .card.got, .cohort, .pickcard) { transition: transform .18s var(--out), box-shadow .15s ease; }
 .is-student :is(.thumb, .m-art) { background: var(--rays), linear-gradient(color-mix(in srgb, var(--c) 78%, #fff), color-mix(in srgb, var(--c) 55%, #0a0614)); }
 .is-student :is(.thumb > span:first-child, .m-art > span, .rw-icon) { transform: rotate(-6deg); filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)); transition: transform .35s var(--pop); }
+/* cards with a character picture: glossy bubbles behind it, and no ink outline around it */
+.is-student :is(.thumb, .m-art):has(> .pic) { --bub: rgb(255 255 255 / .5) 0 6%, rgb(255 255 255 / .1) 26% 88%, rgb(255 255 255 / .55) 97%, transparent 100%; background:
+  radial-gradient(circle 26px at 10% 24%, var(--bub)), radial-gradient(circle 15px at 27% 78%, var(--bub)), radial-gradient(circle 34px at 93% 74%, var(--bub)), radial-gradient(circle 12px at 74% 14%, var(--bub)), radial-gradient(circle 9px at 50% 9%, var(--bub)),
+  linear-gradient(color-mix(in srgb, var(--c) 88%, #000), var(--c) 45%, color-mix(in srgb, var(--c) 45%, #fff)); }
+.is-student :is(.thumb, .m-art) > .pic.pic { position: absolute; z-index: 1; inset: 0 auto 0 50%; translate: -50%; aspect-ratio: 3 / 2; max-width: 100%; transform: none; filter: drop-shadow(0 3px 3px rgb(10 20 50 / .3)); } .is-student .pic.moving { background-size: 100% auto; } .is-student .pic.moving img { visibility: hidden; } .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.is-student .m-art:has(> .pic) { height: auto; aspect-ratio: 2 / 1; }
 .is-student .badge { z-index: 1; background: var(--ink); font-size: 20px; } .is-student .st-completed .badge { background: #12a150; border: 3px solid var(--ink); color: #fff; font-weight: 900; }
 .is-student .chip { border: 2px solid var(--ink); }
 .is-student .card.got { background: var(--rays), linear-gradient(color-mix(in srgb, var(--c) 80%, #fff), color-mix(in srgb, var(--c) 45%, #0a0614)); }
@@ -140,7 +146,7 @@ body.is-student .pickcard { background: var(--navy); border: 4px solid var(--ink
   .is-student :is(.cattab, .wtabs button, .pill, .pickcard, .cohort):not(:active):hover { transform: translateY(-3px) scale(1.02); }
   .is-student .x:not(:active):hover { transform: scale(1.1) rotate(6deg); }
   .is-student .st-completed:hover .thumb::after { opacity: .62; }
-  .is-student .ccard:hover .thumb > span:first-child, .is-student .rw:hover .rw-icon { transform: rotate(5deg) scale(1.2); }
+  .is-student .ccard:hover .thumb > span:first-child, .is-student .rw:hover .rw-icon { transform: rotate(5deg) scale(1.2); } .is-student .ccard:hover .thumb > .pic.pic { transform: scale(1.07) translateY(-2px); }
   .is-student .card.got:hover .rec { animation: spin 1.8s linear infinite; } .is-student .songlist li:hover .note { transform: rotate(-14deg) scale(1.25); }
   .is-student .profile:not(:active):hover .avatar { transform: scale(1.1) rotate(-3deg); } .is-student .dotbtn:hover { transform: scale(1.14); }
 }
