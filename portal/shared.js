@@ -20,7 +20,7 @@ export const fullName = (s) => `${s.first} ${s.last}`;
 export const num2 = (c) => String(c.num).padStart(2, '0');
 // The original cards have a character picture (made with character-rig, one per card id). Cards staff add, or give a new icon, show their emoji.
 const DRAWN = new Map(CHALLENGES.map((c) => [c.id, c.icon]));
-export const picture = (c) => (DRAWN.get(c.id) === c.icon ? `<span class="pic"><img src="img/cards/${c.id}.webp" alt="" width="720" height="480" loading="lazy" decoding="async"></span>` : `<span>${esc(c.icon)}</span>`);
+export const picture = (c) => (DRAWN.get(c.id) === c.icon ? `<span class="pic"><img src="img/cards/${c.id}.webp" alt="" width="720" height="480" loading="lazy"></span>` : `<span>${esc(c.icon)}</span>`);
 export const avatar = (s, size = '') => iconHtml(iconOf(s), s.first, size);
 export const STATUS = { available: 'Available', pending: 'Pending Review', completed: 'Completed', denied: 'Denied · try again', approved: 'Approved', soon: 'Coming soon' };
 export const chip = (st, label = STATUS[st]) => `<span class="chip st-${st}">${label}</span>`;

@@ -73,6 +73,7 @@ body.is-student :is(.primary:not(:disabled), .nextbtn, form .dropit, .ghost, .st
 .is-student :is(.thumb, .m-art) { background: var(--rays), linear-gradient(color-mix(in srgb, var(--c) 78%, #fff), color-mix(in srgb, var(--c) 55%, #0a0614)); }
 .is-student :is(.thumb > span:first-child, .m-art > span, .rw-icon) { transform: rotate(-6deg); filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)); transition: transform .35s var(--pop); }
 /* cards with a character picture: glossy bubbles behind it, and no ink outline around it */
+.is-student .thumb { isolation: isolate; } /* keeps the shine blending inside its own picture (once seen: a finished card whose loaded picture was not painted) */
 .is-student :is(.thumb, .m-art):has(> .pic) { --bub: rgb(255 255 255 / .5) 0 6%, rgb(255 255 255 / .1) 26% 88%, rgb(255 255 255 / .55) 97%, transparent 100%; background:
   radial-gradient(circle 26px at 10% 24%, var(--bub)), radial-gradient(circle 15px at 27% 78%, var(--bub)), radial-gradient(circle 34px at 93% 74%, var(--bub)), radial-gradient(circle 12px at 74% 14%, var(--bub)), radial-gradient(circle 9px at 50% 9%, var(--bub)),
   linear-gradient(color-mix(in srgb, var(--c) 88%, #000), var(--c) 45%, color-mix(in srgb, var(--c) 45%, #fff)); }
