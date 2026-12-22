@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>ArtBeat Staff — demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="demobar"><b>Demo · sample data only</b><span>Everyone here is made up. Changes stay in this browser. Please don’t enter real student information.</span>
+    <a href="portal/">Student portal</a><button id="reset" class="light">Reset demo data</button></div>
+  <nav id="nav" hidden>
+    <span class="logo"><span class="bars"><i></i><i></i><i></i><i></i></span>ARTBEAT</span>
+    <a href="#/today">Today</a>
+    <a href="#/students">Students</a>
+    <a href="portal/#/staff/dashboard">Challenges</a>
+    <a href="#/logs">Logs</a>
+    <a href="#/duties">Duties</a>
+    <a href="#/training">Training</a>
+    <a href="#/staff" id="staffLink" hidden>Staff</a>
+    <span id="who"></span>
+    <button id="logout" class="light">Sign out</button>
+  </nav>
+  <main id="app">Loading…</main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
