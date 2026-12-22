@@ -2,6 +2,7 @@
 // and shares its students, staff accounts and sign-in with the challenge portal in portal/.
 import { api as demoApi, store, resetDemo, DEMO_PASSWORD } from './demo-api.js';
 import { ROLES } from './portal/store.js';
+import { esc, demoBar, sideMenu, loginView, showCurrent } from './portal/frame.js';
 
 // ---- Program content from the staff training deck ----
 const STATIONS = ['Practice/Skills', 'Curation', 'Performance', 'Design'];
@@ -33,7 +34,6 @@ const LEAVE_WARN_MIN = 10; // training scenario #4: don't wait until end of day
 
 // ---- Helpers ----
 const $ = (s) => document.querySelector(s);
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const now = () => new Date().toISOString().slice(0, 19).replace('T', ' '); // same format as SQLite datetime('now') (UTC)
 const today = () => new Date().toISOString().slice(0, 10);
 const minsSince = (t) => Math.round((Date.now() - Date.parse(t.replace(' ', 'T') + 'Z')) / 60000);
@@ -48,11 +48,10 @@ const classes = () => store.scope(ME.id).map((id) => [id, store.cohortLabel(id)]
 const cardWork = (id) => ({ done: store.submissionsOf(id, 'approved').length, waiting: store.submissionsOf(id, 'pending').length });
 function toast(msg) {
   const t = $('#toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2200);
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 2600);
 }
-const COLORS = ['#f0542d', '#2f5bea', '#6d3fe0', '#1f9d55', '#e0892a'];
-const avatar = (name = '') => `<span class="avatar" style="background:${COLORS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length]}">${esc(name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</span>`;
+const avatar = (s, size = '') => `<span class="avatar ${size}" style="--c:${esc(s.color)}" aria-hidden="true">${esc(s.name[0])}</span>`;
 const studentName = (id) =>STUDENTS.find((s) => String(s.id) === String(id))?.name || '(removed)';
 const loadStudents = async () => (STUDENTS = await api('students'));
 
@@ -149,29 +148,9 @@ const equipOpts = {
 
 // ---- Pages ----
 const pages = {
-  async login() {
-    $('#nav').hidden = true;
-    const { needed } = await api('setup');
-    $('#app').innerHTML = `<section class="login"><div class="logo"><span class="bars"><i></i><i></i><i></i><i></i></span>ARTBEAT</div>
-      <h2>${needed ? 'Create the admin account' : 'Staff sign in'}</h2>
-      <form class="grid">
-        ${needed ? '<label>Your name<input name="name" required></label>' : ''}
-        <label>Username<input name="username" autocomplete="username" required></label>
-        <label>Password${needed ? ' (8+ characters)' : ''}<input name="password" type="password" autocomplete="${needed ? 'new-password' : 'current-password'}" required></label>
-        <button>${needed ? 'Create admin' : 'Sign in'}</button><span class="err"></span></form>
-      <h3 style="margin-top:1.5rem">Demo accounts</h3><p class="muted">Made-up staff. The password for all of them is <b>${DEMO_PASSWORD}</b>.</p>
-      <div class="demo-accts">${store.state.staff.filter((s) => s.active).map((s) => `<button class="light" data-demo="${esc(s.username)}"><b>${esc(s.name)}</b><span class="muted">${ROLES[s.role]} · ${s.cohorts === '*' ? 'all classes' : esc(s.cohorts.join(', '))}</span></button>`).join('')}</div></section>`;
-    $('.demo-accts').onclick = async (e) => { const b = e.target.closest('[data-demo]'); if (!b) return; await api('login', 'POST', { username: b.dataset.demo, password: DEMO_PASSWORD }); location.hash = '#/today'; route(); };
-    const form = $('#app form');
-    form.onsubmit = async (e) => {
-      e.preventDefault();
-      const b = { username: form.username.value.trim(), password: form.password.value };
-      try {
-        if (needed) await api('setup', 'POST', { ...b, name: form.name.value.trim() });
-        await api('login', 'POST', b);
-        location.hash = '#/today'; route();
-      } catch (err) { form.querySelector('.err').textContent = err.message; }
-    };
+  login() {
+    $('#frame').hidden = true;
+    $('#login').innerHTML = loginView(store, 'portal/');
   },
 
   async today() {
@@ -196,14 +175,14 @@ const pages = {
   async students() {
     await loadStudents();
     const fields = [{ k: 'name', label: 'Name', required: true }, { k: 'student_code', label: 'Student ID (e.g. HMS-0499)', required: true }, { k: 'cohort', label: 'School and class', type: 'select', options: classes() }];
-    $('#app').innerHTML = `<h2>Students</h2>
+    $('#app').innerHTML = `<h2>Student records</h2>
       <section><details><summary>+ Add a student</summary><form class="grid">${fields.map((f) => `<label>${f.label}${input(f)}</label>`).join('')}<div><button>Add student</button> <span class="err"></span></div></form></details>
       <div class="toolbar"><input id="q" type="search" placeholder="Search by name or school…"><label><input type="checkbox" id="showOld"> Show inactive</label></div>
       <div class="cards" id="list"></div></section>`;
     const draw = () => {
       const q = $('#q').value.toLowerCase();
       const list = STUDENTS.filter((s) => ($('#showOld').checked || s.active !== '0') && `${s.name} ${s.school}`.toLowerCase().includes(q));
-      $('#list').innerHTML = list.map((s) => `<a class="card" href="#/student/${s.id}">${avatar(s.name)}<div><b>${esc(s.name)}</b>
+      $('#list').innerHTML = list.map((s) => `<a class="card" href="#/student/${s.id}">${avatar(s)}<div><b>${esc(s.name)}</b>
         <div class="muted">${esc(store.cohortLabel(s.cohort))}${s.active === '0' ? ' · inactive' : ''}</div><div class="muted">🎴 ${cardWork(s.id).done} cards done${cardWork(s.id).waiting ? ` · ${cardWork(s.id).waiting} waiting` : ''}</div></div></a>`).join('')
         || `<p class="empty">${STUDENTS.length ? 'No students match that search.' : 'No students yet. Add your first one above.'}</p>`;
     };
@@ -227,7 +206,7 @@ const pages = {
     const parts = [['cards', 'Challenge cards'], ['mile', 'Milestones'], ['skills', 'Skills'], ['songs', 'Songs'], ['prog', 'Progress'], ['port', 'Portfolio'],
       ['refl', 'Reflections'], ['beh', 'Behavior'], ['leave', 'Leave'], ['rew', 'Rewards'], ['profile', 'Profile']];
     $('#app').innerHTML = `<p><a href="#/students">← All students</a></p>
-      <div class="head">${avatar(s.name)}<div><h2>${esc(s.name)}</h2><div class="muted">${[s.id, store.cohortLabel(s.cohort), s.grade && `Grade ${s.grade}`, s.tshirt_size && `Shirt ${s.tshirt_size}`].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="head">${avatar(s, 'lg')}<div><h2>${esc(s.name)}</h2><div class="muted">${[s.id, store.cohortLabel(s.cohort), s.grade && `Grade ${s.grade}`, s.tshirt_size && `Shirt ${s.tshirt_size}`].filter(Boolean).map(esc).join(' · ')}</div></div>
         ${s.drive_folder && /^https?:\/\//i.test(s.drive_folder) ? `<a class="btn light" href="${esc(s.drive_folder)}" target="_blank" rel="noopener">Open Drive folder ↗</a>` : ''}</div>
       <div class="jump">${parts.map(([k, label]) => `<a href="#" data-jump="${k}">${label}</a>`).join('')}</div>
       ${parts.map(([k]) => `<section id="${k}"></section>`).join('')}`;
@@ -242,7 +221,7 @@ const pages = {
     };
     const waiting = store.submissionsOf(id, 'pending'), w = store.wallet(id);
     $('#cards').innerHTML = `<h3>Challenge cards <span class="count">${cardWork(id).done} done</span></h3>
-      ${store.activeCategories().map((c) => { const p = store.progress(id, c.id); return `<h4>${esc(c.name)} <span class="bar" style="max-width:160px"><i style="width:${p.pct}%"></i></span> ${p.done}/${p.total}</h4>`; }).join('')}
+      ${store.activeCategories().map((c) => { const p = store.progress(id, c.id); return `<h4>${esc(c.name)} <span class="bar" style="max-width:160px"><i style="width:${p.pct}%;--c:${esc(c.color)}"></i></span> ${p.done}/${p.total}</h4>`; }).join('')}
       <p class="muted">${waiting.length ? `Waiting for review: ${waiting.map((x) => `<a href="portal/#/staff/review/${esc(x.id)}">${esc(store.challenge(x.challengeId)?.title)}</a>`).join(', ')} · ` : ''}🎟 ${w.balance} points to spend</p>
       <a class="btn light" href="portal/#/staff/students/${esc(id)}">Open in the challenge portal</a>`;
     await drawSkills(id);
@@ -351,17 +330,29 @@ async function route() {
   const [, page = 'today', arg] = location.hash.split('/');
   if (page === 'login') return pages.login();
   try { ME = ME || (await api('me')); } catch { return pages.login(); }
-  $('#nav').hidden = false;
-  $('#who').textContent = `${ME.name} · ${roleName(ME.role)}`;
-  $('#staffLink').hidden = ME.role !== 'admin';
-  for (const a of document.querySelectorAll('nav a')) a.classList.toggle('active', a.getAttribute('href') === `#/${page === 'student' ? 'students' : page}`);
+  $('#login').innerHTML = ''; $('#frame').hidden = false;
+  const menu = () => { $('#side').innerHTML = sideMenu(store, store.staffMember(ME.id), page === 'student' ? 'students' : page, { portal: 'portal/', site: '' }); showCurrent(); };
+  menu();
   try {
     await loadStudents(); // the portal may have changed them
     await (pages[page] || pages.today)(arg);
   } catch (err) { $('#app').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
 }
-$('#logout').onclick = async () => { await api('logout', 'POST').catch(() => {}); ME = null; STUDENTS = []; location.hash = '#/login'; };
-$('#reset').onclick = () => { if (confirm('Put all the sample data back? This clears what you changed in this browser.')) { resetDemo(); location.hash = '#/login'; location.reload(); } };
-window.onhashchange = route;
+$('#demobar').innerHTML = demoBar('artbeatkids.org/staff', 'staff');
+const signIn = async (username, password) => {
+  try { await api('login', 'POST', { username, password }); ME = null; if (location.hash.startsWith('#/login') || !location.hash) location.hash = '#/today'; route(); }
+  catch (err) { toast(err.message); }
+};
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]');
+  switch (b?.dataset.act) {
+    case 'demo-login': return signIn(b.dataset.u, DEMO_PASSWORD);
+    case 'staff-logout': await api('logout', 'POST').catch(() => {}); ME = null; STUDENTS = []; location.hash = '#/login'; return;
+    case 'portal-student': location.href = 'portal/#/'; return;
+    case 'reset': if (confirm('Put all the sample data back? This clears what you changed in this browser.')) { resetDemo(); location.hash = '#/login'; location.reload(); }
+  }
+});
+$('#login').addEventListener('submit', (e) => { e.preventDefault(); signIn(e.target.username.value.trim(), e.target.password.value); });
+window.onhashchange = () => { route(); scrollTo(0, 0); };
 route();
 setInterval(() => { if (location.hash.startsWith('#/today') && !document.querySelector('details[open]')) route(); }, 60000); // keep "minutes out" fresh

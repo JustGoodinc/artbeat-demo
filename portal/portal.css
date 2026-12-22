@@ -345,3 +345,12 @@ tr.off { opacity: .5; }
   .filters label { flex: 1 1 140px; }
 }
 body.is-staff .primary { background: #151823; color: #fff; } body.is-staff .primary:disabled { background: var(--surface-3); color: var(--text-3); }
+/* shared staff frame (frame.js) */
+.side-head { padding: var(--s4) 12px 4px; color: #9aa0b4; font: 700 var(--fs-xs) var(--font-body); text-transform: uppercase; letter-spacing: .06em; }
+.side-head:first-child { padding-top: 0; }
+.side-foot { padding-top: var(--s5); } .staff .side .ghost { color: #e8e9ef; border-color: #4a5066; margin-top: var(--s2); }
+@media (max-width: 820px) { .side-head { display: none; } .side-foot { display: block; margin: 0 0 0 auto; padding: 0; font-size: 0; order: -1; } .side .logo { order: -2; } .staff .side .ghost { margin: 0; font-size: var(--fs-xs); } }
+@media (min-width: 821px) { .side { position: sticky; top: 48px; align-self: start; height: calc(100vh - 48px); overflow-y: auto; } }
+.side { scrollbar-width: thin; scrollbar-color: #3b4258 transparent; }
+@media (min-width: 821px) { body.is-staff .side nav a { padding: 7px 12px; } .side-sub { margin-bottom: var(--s2); } }
+@media (max-width: 700px) { .demobar .fakeurl { display: none; } .demobar { gap: var(--s2); padding: var(--s2) var(--s3); } .switch button { padding: 5px 10px; } }

@@ -5,6 +5,7 @@ import { DEMO_PASSWORD } from './data.js';
 import { putFile, clearFiles } from './files.js';
 import * as S from './student.js';
 import * as T from './staff.js';
+import { demoBar, showCurrent } from './frame.js';
 
 // Old links (#/HMS/...) go to the Hoover class of 2027. A real host serving artbeatkids.org/hms27 lands on the same page.
 const LEGACY = { HMS: 'hms27' };
@@ -13,12 +14,7 @@ if (!location.hash && store.cohort(lastPart)) location.hash = '#/' + lastPart;
 
 function shell(inner, portal, co) {
   const url = portal === 'staff' ? 'artbeatkids.org/staff' : `artbeatkids.org/${store.cohort(co) ? co : ''}`;
-  return `<div class="demobar"><span class="tag">Demo · sample data only</span>
-    <span class="fakeurl" title="Simulated address">🔒 ${esc(url)}</span>
-    <div class="switch" role="group" aria-label="Switch portal">
-      <button data-act="portal-student" class="${portal === 'student' ? 'on' : ''}">Student portal</button>
-      <button data-act="portal-staff" class="${portal === 'staff' ? 'on' : ''}">Staff portal</button></div>
-    <button data-act="reset" class="ghost">Reset demo data</button></div>${inner}`;
+  return demoBar(url, portal) + inner;
 }
 
 function staffPage(a, b, c) {
@@ -49,7 +45,7 @@ function render() {
   if (html === undefined) return; // the view redirected
   document.body.className = `is-${portal}`;
   app.innerHTML = shell(html, portal, a);
-  hydrateFiles(app);
+  hydrateFiles(app); showCurrent();
   const el = focusId && document.getElementById(focusId);
   if (el) { el.focus(); if (caret) try { el.setSelectionRange(...caret); } catch {} }
 }

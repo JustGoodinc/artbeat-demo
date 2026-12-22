@@ -1,8 +1,9 @@
 // Staff portal: demo login with roles, one central review area, students, analytics, rewards, card management.
 // Buttons a role can't use are hidden here, AND the store refuses the action (see store.js guard()).
 import { MAX_TRIES, ROLES, SCORE_ROLES } from './store.js';
-import { PALETTE, FILE_TYPES, DEMO_PASSWORD } from './data.js';
+import { PALETTE, FILE_TYPES } from './data.js';
 import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, staffMe, bar, progressRow, hbars, workView, typesLabel, SELF_LABELS, SCORE_LABELS } from './shared.js';
+import { sideMenu, loginView } from './frame.js';
 
 const cohortsNow = (a) => (ui.cohort && store.inScope(a, ui.cohort) ? [ui.cohort] : store.scope(a));
 const subsNow = (a) => { const ids = new Set(cohortsNow(a)); return store.state.submissions.filter((x) => ids.has(x.cohortId)); };
@@ -11,28 +12,12 @@ const scoreCell = (x, r) => (x.scores[r] ? `<b class="sc s${x.scores[r].score}">
 const STAGE = { tutor: 'Waiting for tutor', lead: 'Ready for lead' };
 
 // ---------- login ----------
-export function viewLogin() {
-  return `<main class="login"><img class="logo" src="img/logo/artbeat.png" alt="ArtBeat"><h1>Staff sign in</h1>
-    <form class="stack one" data-act="staff-login"><label>Username <input name="username" id="f-user" autocomplete="username" required></label>
-      <label>Password <input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form>
-    <section class="panel demo"><h2>Demo accounts</h2><p class="sub small">Prototype only — these are fake accounts and the password for all of them is <b class="mono">${DEMO_PASSWORD}</b>. Not real security.</p>
-      <table><thead><tr><th>Username</th><th>Role</th><th>Cohorts</th><th></th></tr></thead><tbody>${store.state.staff.filter((s) => s.active).map((s) => `<tr><td class="mono">${esc(s.username)}</td><td>${ROLES[s.role]}</td>
-        <td>${s.cohorts === '*' ? 'All' : s.cohorts.map(esc).join(', ')}</td><td><button class="ghost small" data-act="demo-login" data-u="${esc(s.username)}">Sign in as ${esc(s.name.split(' ')[0])}</button></td></tr>`).join('')}</tbody></table></section></main>`;
-}
+export const viewLogin = () => loginView(store);
 
 // ---------- frame ----------
 function staffShell(a, page, inner) {
-  const ids = cohortsNow(a), pend = subsNow(a).filter((x) => x.status === 'pending');
-  const mine = a.role === 'tutor' ? pend.filter((x) => !x.scores.tutor).length : a.role === 'coach' ? pend.filter((x) => !x.scores.coach).length : pend.filter((x) => store.stage(x) === 'lead').length;
-  const counts = { review: mine, rewards: store.can(a, 'rewards') ? store.rewardRequestsIn(ids, 'pending').length : 0, students: store.can(a, 'students') ? store.lockedStudents(ids).length : 0 };
-  const nav = [['dashboard', 'Dashboard'], ['review', 'Submission Review'], ['students', 'Students'], ['analytics', 'Analytics'],
-    store.can(a, 'rewards') && ['rewards', 'Student Rewards'], store.can(a, 'cards') && ['challenges', 'Challenge Management'],
-    store.can(a, 'categories') && ['categories', 'Categories']].filter(Boolean);
   const scope = store.scope(a);
-  return `<div class="staff"><aside class="side"><img class="logo sm" src="img/logo/artbeat.png" alt="ArtBeat"><p class="side-sub">357 Kids · Staff</p>
-    <nav>${nav.map(([k, l]) => `<a href="#/staff/${k}" class="${page === k ? 'on' : ''}">${l}${counts[k] ? `<span class="count ${k === 'students' ? 'red' : ''}" title="${k === 'students' ? 'locked out' : 'waiting for you'}">${k === 'students' ? '🔒' : ''}${counts[k]}</span>` : ''}</a>`).join('')}
-      <span class="side-sub">Staff site</span><a href="../#/today">Today</a><a href="../#/students">Student records</a><a href="../#/logs">Logs</a><a href="../#/duties">Duties</a><a href="../#/training">Training</a>${store.can(a, 'staff') ? '<a href="../#/staff">Staff accounts</a>' : ''}</nav>
-    <div class="side-foot">Signed in as <b>${esc(a.name)}</b><br>${ROLES[a.role]} (demo)<br><button class="ghost small" data-act="staff-logout">Sign out</button></div></aside>
+  return `<div class="staff">${sideMenu(store, a, 'c/' + page, { ids: cohortsNow(a) })}
     <main class="smain"><div class="scopebar"><label>Viewing <select data-act="cohort-filter">${scope.length > 1 ? `<option value="">All my cohorts (${scope.length})</option>` : ''}${scope.map((id) => `<option value="${id}" ${ui.cohort === id ? 'selected' : ''}>${esc(store.cohortLabel(id))}</option>`).join('')}</select></label></div>${inner}</main></div>`;
 }
 
@@ -121,7 +106,7 @@ export function viewSubmission(a, id) {
 export function viewStudents(a) {
   const cats = store.activeCategories(), edit = store.can(a, 'students');
   const kids = store.studentsIn(cohortsNow(a)).sort((x, y) => x.last.localeCompare(y.last));
-  return staffShell(a, 'students', `<h1>Students</h1><p class="sub">${kids.length} students. ${edit ? 'Click a student to edit their colour or PIN.' : 'Click a student to see their progress.'}</p>
+  return staffShell(a, 'students', `<h1>Student progress</h1><p class="sub">${kids.length} students. ${edit ? 'Click a student to edit their colour or PIN.' : 'Click a student to see their progress.'}</p>
     <div class="tablewrap"><table><thead><tr><th>Student</th><th>Cohort</th><th>DJ name</th>${edit ? '<th>Mock PIN</th>' : ''}${cats.map((c) => `<th>${esc(c.name)}</th>`).join('')}<th>Done</th><th>Waiting</th><th>Points</th></tr></thead><tbody>
     ${kids.map((s) => `<tr data-act="student" data-id="${esc(s.id)}" tabindex="0"><td><span class="cell-who">${avatar(s, 'sm')}<span><a href="#/staff/students/${esc(s.id)}">${esc(fullName(s))}</a><br><span class="mono small">${esc(s.id)}</span></span></span></td>
       <td>${cohortTag(s.cohortId)}</td><td>${esc(s.djName) || '<span class="sub small">—</span>'}</td>

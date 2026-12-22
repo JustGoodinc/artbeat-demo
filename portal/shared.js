@@ -2,6 +2,7 @@
 import { createStore } from './store.js';
 import { getFile } from './files.js';
 import { FILE_TYPES } from './data.js';
+import { esc } from './frame.js';
 
 export const store = createStore();
 export const app = document.getElementById('app');
@@ -9,7 +10,7 @@ export const app = document.getElementById('app');
 export const ui = { open: null, reward: null, pin: { mode: null, first: '', entry: '', error: '' }, form: null, cohort: '', rf: { status: 'pending', cat: '', card: '', tutor: '', q: '' } };
 export const STUDENT_KEY = 'ab357-student', STAFF_KEY = 'ab357-staff';
 
-export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export { esc };
 export const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 export const ago = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
 export const fmtSize = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
