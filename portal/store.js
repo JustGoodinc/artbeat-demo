@@ -3,7 +3,7 @@
 // Every staff action takes the signed-in staff member ("actor") and is checked here, not just hidden in the UI.
 // ponytail: localStorage + demo passwords in plain text. A real build moves all of this behind a server
 // (real logins, database row-level security, file storage); see README "What needs a real backend".
-import { seed, DEMO_PASSWORD, FILE_TYPES, PALETTE } from './data.js';
+import { seed, seedSongs, SONG_PICK, DEMO_PASSWORD, FILE_TYPES, PALETTE } from './data.js';
 import { COLORS, NEON, goodIcon, iconOf } from './icons.js';
 
 const KEY = 'ab357-portal-v3';
@@ -12,10 +12,10 @@ export const ROLES = { tutor: 'Tutor', coach: 'Instructional Coach', lead: 'Site
 export const SCORE_ROLES = ['tutor', 'coach', 'lead', 'manager'];
 // What each role may change. Every role may view (within its cohorts) and see analytics.
 const CAN = {
-  tutor: ['score:tutor'],
-  coach: ['score:coach'],
-  lead: ['score:lead', 'decide', 'cards', 'students', 'rewards', 'categories'],
-  manager: ['score:manager', 'decide', 'cards', 'students', 'rewards', 'categories', 'staff'],
+  tutor: ['score:tutor', 'songs'],
+  coach: ['score:coach', 'songs'],
+  lead: ['score:lead', 'songs', 'decide', 'cards', 'students', 'rewards', 'categories'],
+  manager: ['score:manager', 'songs', 'decide', 'cards', 'students', 'rewards', 'categories', 'staff'],
 };
 const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const clean = (v, max = 4000) => String(v ?? '').trim().slice(0, max);
@@ -33,8 +33,13 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
   const subs = new Set();
 
   function load() {
-    try { const s = JSON.parse(storage?.getItem(KEY)); if (s?.version === 3) return s; } catch {}
+    try { const s = JSON.parse(storage?.getItem(KEY)); if (s?.version === 3) return upgrade(s); } catch {}
     return seed(now());
+  }
+  // Demo data saved before the Song List existed: add the list and the cards' song settings, keep everything else.
+  function upgrade(s) {
+    if (!s.songs) { s.songs = seedSongs(now()); s.challenges.forEach((c) => { c.rules.songs ??= SONG_PICK[c.num] || 0; }); }
+    return s;
   }
   function commit() {
     try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* full storage: keep working in memory */ }
@@ -145,6 +150,7 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
         if (st === 'pending') e.challengeId = 'This card is already waiting for review.';
         if (st === 'completed') e.challengeId = 'You already earned this card.';
         if (st === 'denied' && !r.resubmit) e.challengeId = 'This card can’t be sent again. Ask your site lead.';
+        if (r.songs && api.usableSongs(f.songs).length < r.songs) e.songs = `Pick at least ${r.songs} song${r.songs === 1 ? '' : 's'}.`;
         if (r.kind !== 'file' && clean(f.text).length < 3) e.text = 'Write your answer in the box.';
         if (r.kind !== 'text') {
           const bad = files.map((x) => api.fileProblem(x, r)).find(Boolean);
@@ -170,6 +176,7 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
         name: `${s.first} ${s.last}`, sid: s.id, djName: s.djName,
         text: ch.rules.kind === 'file' ? '' : clean(f.text),
         files: ch.rules.kind === 'text' ? [] : f.files.map((x) => ({ name: clean(x.name, 200), type: String(x.type || ''), size: Number(x.size) || 0, key: x.key || null })),
+        songs: ch.rules.songs ? api.usableSongs(f.songs) : [],
         reflection: ch.rules.reflection.map((q, i) => clean(f.reflection[i])),
         checklist: ch.rules.checklist.map((q, i) => !!f.checklist?.[i]),
         selfRating: ch.rules.needsSelf ? Number(f.selfRating) : null,
@@ -209,7 +216,7 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     },
     markSeen(studentId) {
       let changed = false;
-      [...state.submissions, ...state.rewardRequests].forEach((s) => { if (s.studentId === studentId && !s.seen) { s.seen = true; changed = true; } });
+      [...state.submissions, ...state.rewardRequests, ...state.songs.map((x) => (x.by === studentId ? x : {}))].forEach((s) => { if ((s.studentId ?? s.by) === studentId && !s.seen) { s.seen = true; changed = true; } });
       if (changed) commit();
     },
 
@@ -283,6 +290,67 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
       commit(); return ok();
     },
 
+    // ---------- Song List: students suggest, staff check, approved songs can be used in challenges ----------
+    song: (id) => state.songs.find((x) => x.id === id),
+    songList: () => state.songs.filter((x) => x.status === 'approved').sort((a, b) => a.title.localeCompare(b.title)),
+    songsOf: (studentId) => state.songs.filter((x) => x.by === studentId).sort((a, b) => b.at - a.at),
+    songsWaiting: (cohortIds) => state.songs.filter((x) => x.status === 'pending' && cohortIds.includes(api.student(x.by)?.cohortId)).sort((a, b) => a.at - b.at),
+    usableSongs: (ids) => [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => api.song(id)?.status === 'approved'),
+    // Checks a song's details. Returns { error } or { fields }. `full`: BPM, key and mood must be there (needed to go on the list).
+    readSong(d = {}, { id, full = false } = {}) {
+      const title = clean(d.title, 80), artist = clean(d.artist, 80), link = clean(d.link, 300), bpm = d.bpm ? Number(d.bpm) : null, energy = d.energy ? Number(d.energy) : null;
+      const camelot = clean(d.camelot, 4).toUpperCase(), mood = clean(d.mood, 20);
+      if (!title || !artist) return { error: 'Type the song title and the artist.' };
+      if (bpm !== null && !(bpm >= 40 && bpm <= 240)) return { error: 'BPM is a number from 40 to 240.' };
+      if (camelot && !/^(1[0-2]|[1-9])[AB]$/.test(camelot)) return { error: 'A Camelot key is 1–12 with A or B, like 8A.' };
+      if (energy !== null && ![1, 2, 3, 4, 5].includes(energy)) return { error: 'Energy is 1 to 5.' };
+      if (full && !(bpm && camelot && mood)) return { error: 'Fill in the BPM, Camelot key and mood first.' };
+      if (link && !/^https:\/\/[^\s]+\.[^\s]+$/i.test(link)) return { error: 'The link should start with https://' };
+      const key = (x) => `${x.title}|${x.artist}`.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, '');
+      const same = state.songs.find((x) => x.id !== id && x.status !== 'denied' && key(x) === key({ title, artist }));
+      if (same) return { error: same.status === 'approved' ? 'That song is already on the list.' : 'Someone already suggested that song. It’s waiting for approval.' };
+      return { fields: { title, artist, mood, bpm, camelot, energy, genre: clean(d.genre, 30), goodFor: clean(d.goodFor, 40), link } };
+    },
+    suggestSong(studentId, d = {}) {
+      if (!api.student(studentId)) return fail('Unknown student.');
+      if (!d.clean) return fail('Listen to the whole song first, then tick the box.');
+      if (api.songsOf(studentId).filter((x) => x.status === 'pending').length >= 5) return fail('You have 5 songs waiting. Let staff check those first.');
+      const r = api.readSong(d); if (r.error) return fail(r.error);
+      if (!r.fields.mood) return fail('Pick the mood.');
+      const x = { id: newId('song'), ...r.fields, why: clean(d.why, 200), note: '', by: studentId, status: 'pending', at: now(), decidedAt: null, seen: true };
+      state.songs.push(x); commit(); return ok({ song: x });
+    },
+    addSong(actor, d) { // staff: straight onto the list
+      const err = guard(actor, 'songs'); if (err) return fail(err);
+      const r = api.readSong(d, { full: true }); if (r.error) return fail(r.error);
+      const x = { id: newId('song'), ...r.fields, why: '', note: '', by: null, staff: who(actor).id, status: 'approved', at: now(), decidedAt: now(), seen: true };
+      state.songs.push(x); commit(); return ok({ song: x });
+    },
+    editSong(actor, id, d) { // staff fix a song's details; every class sees the change
+      const x = api.song(id); if (!x) return fail('Unknown song.');
+      const err = guard(actor, 'songs', api.student(x.by)?.cohortId); if (err) return fail(err);
+      const r = api.readSong({ ...x, ...d }, { id, full: x.status === 'approved' }); if (r.error) return fail(r.error);
+      Object.assign(x, r.fields); commit(); return ok({ song: x });
+    },
+    // `d`: details staff checked or filled in. A song only goes on the list with a BPM, key and mood.
+    decideSong(actor, id, approve, note, d = {}) {
+      const x = api.song(id); if (!x) return fail('Unknown song.');
+      const err = guard(actor, 'songs', api.student(x.by)?.cohortId); if (err) return fail(err);
+      if (x.status !== 'pending') return fail('That song was already decided.');
+      note = clean(note, 300);
+      if (!approve && !note) return fail('Write a short reason so the student knows why.');
+      const r = approve ? api.readSong({ ...x, ...d }, { id, full: true }) : {}; if (r.error) return fail(r.error);
+      Object.assign(x, r.fields, { status: approve ? 'approved' : 'denied', note, decidedAt: now(), seen: false, staff: who(actor).id });
+      commit(); return ok({ song: x });
+    },
+    // Takes a song off the list. Work already turned in keeps showing it.
+    removeSong(actor, id) {
+      const x = api.song(id); if (!x) return fail('Unknown song.');
+      const err = guard(actor, 'decide', api.student(x.by)?.cohortId); if (err) return fail(err);
+      if (x.status !== 'approved') return fail('That song isn’t on the list.');
+      Object.assign(x, { status: 'denied', note: 'Taken off the list by staff.', decidedAt: now(), seen: false }); commit(); return ok({ song: x });
+    },
+
     // ---------- reward shop: requesting holds the points; approving spends them; denying gives them back ----------
     reward: (id) => state.rewards.find((r) => r.id === id),
     rewardStatus: (studentId, rewardId) => state.rewardRequests.some((r) => r.studentId === studentId && r.rewardId === rewardId && r.status === 'pending') ? 'pending' : 'open',
@@ -344,7 +412,7 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
       const types = (r.types || []).filter((t) => FILE_TYPES[t]);
       const rules = {
         kind, prompt: clean(r.prompt, 400), types: kind === 'text' ? [] : types,
-        maxMB: Number(r.maxMB) || 20, maxFiles: Number(r.maxFiles) || 1,
+        maxMB: Number(r.maxMB) || 20, maxFiles: Number(r.maxFiles) || 1, songs: Number(r.songs) || 0,
         reflection: lines(r.reflection), checklist: lines(r.checklist),
         needsSelf: !!r.needsSelf, needsTutor: !!r.needsTutor, resubmit: !!r.resubmit, configured: !!r.configured,
       };
@@ -357,6 +425,7 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
       if (kind !== 'text' && !types.length) return fail('Pick at least one file type students can upload.');
       if (rules.maxMB < 1 || rules.maxMB > 500) return fail('Max file size must be 1–500 MB.');
       if (rules.maxFiles < 1 || rules.maxFiles > 10) return fail('Max files must be 1–10.');
+      if (!Number.isInteger(rules.songs) || rules.songs < 0 || rules.songs > 10) return fail('Songs to pick must be 0–10.');
       if (rules.configured && points == null) return fail('Set the points before marking the card ready for students.');
       if (!rules.prompt) rules.prompt = kind === 'text' ? 'Describe what you did.' : 'Upload your work.';
       const fields = { num, title, categoryId: d.categoryId, desc: clean(d.desc, 400), icon: clean(d.icon, 4) || '⭐', points, format: clean(d.format, 20) || 'Independent', active: d.active !== false, rules };

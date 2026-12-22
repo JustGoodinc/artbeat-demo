@@ -410,3 +410,20 @@ body.is-student .pickcard { display: grid; grid-template-columns: auto 1fr; colu
 .wfoot { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s3); align-items: center; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); } .wfoot b { line-height: 1.2; } .wfoot .sub { margin: 0; } .wfoot button { grid-area: 1 / 2 / 3 / 3; min-height: 40px; }
 .wempty { text-align: center; padding: var(--s7) var(--s4); border: 2px dashed var(--line-strong); border-radius: var(--r-xl); }
 @media (max-width: 760px) { .snav { flex-wrap: wrap; } .snav nav { order: 5; flex: 1 0 100%; overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding: 6px 0; position: relative; } .snav .tix { margin-left: auto; } }
+
+/* ---------- Song List ---------- */
+[data-song][hidden] { display: none !important; }
+.songs section { margin-top: var(--s6); } .songs h2 { font-size: var(--fs-lg); }
+.songadd { background: var(--surface); border: 2px dashed var(--line-strong); border-radius: var(--r-lg); margin-top: var(--s4); } .songadd[open] { border-style: solid; } .songadd summary { cursor: pointer; padding: var(--s4); font-weight: 800; font-size: var(--fs-md); list-style: none; } .songadd summary::-webkit-details-marker { display: none; } .songadd form { padding: 0 var(--s4) var(--s4); }
+.songadd label.tick { display: flex; }
+.songq { width: 100%; max-width: 420px; margin: var(--s2) 0 var(--s3); }
+.songlist { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); } .songlist.two { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.songlist li { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; padding: var(--s3) var(--s4); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); }
+.songlist li > div:not(.songact) { flex: 1; min-width: 180px; display: grid; gap: 2px; overflow-wrap: anywhere; } .songlist .sub { margin: 0; } .songlist .note { font-size: 24px; }
+.songact { display: flex; flex-wrap: wrap; gap: var(--s2); } .songact input { flex: 1; min-width: 210px; }
+.usein p { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 0; }
+.songpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--s2); max-height: 340px; overflow: auto; padding: 2px; } .songpick small { display: block; font-weight: 400; color: var(--text-2); font-size: var(--fs-xs); }
+.songput { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: var(--s3); } .songput .sub { flex-basis: 100%; margin: 0; } .songput button { min-height: 40px; }
+.stags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; } .stags i { font-style: normal; font-size: var(--fs-xs); font-weight: 600; padding: 2px 9px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--text-2); } .stags .bpm, .stags .key { font-weight: 800; color: var(--text); }
+.songcheck { flex: 1; min-width: 0; display: grid; gap: var(--s3); } .songcheck p { margin: 0; } .songedit summary { cursor: pointer; list-style: none; } .songedit summary::-webkit-details-marker { display: none; } .songedit[open] { flex-basis: 100%; } .songedit form { margin-top: var(--s3); }
+.songlist li:has(.songedit[open]) { grid-column: 1 / -1; }

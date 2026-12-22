@@ -61,7 +61,8 @@ export function evFile(sub, f) {
 export function workView(sub, { compact = false } = {}) {
   const ch = store.challenge(sub.challengeId), r = ch?.rules;
   const files = sub.files.map((f) => evFile(sub, f)).join('');
-  const work = `${sub.text ? `<blockquote class="evtext">${esc(sub.text)}</blockquote>` : ''}${files}`;
+  const songs = (sub.songs || []).map((id) => store.song(id)).filter(Boolean);
+  const work = `${songs.length ? `<p class="usedsongs">🎵 <b>Songs:</b> ${songs.map((x) => esc(`${x.title} (${x.artist})`)).join(', ')}</p>` : ''}${sub.text ? `<blockquote class="evtext">${esc(sub.text)}</blockquote>` : ''}${files}`;
   if (compact) return work;
   const refl = (r?.reflection || []).map((q, i) => `<dt>${esc(q)}</dt><dd>${esc(sub.reflection[i]) || '<span class="sub small">(no answer)</span>'}</dd>`).join('');
   const checks = (r?.checklist || []).map((q, i) => `<li>${sub.checklist[i] ? '☑' : '☐'} ${esc(q)}</li>`).join('');

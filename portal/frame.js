@@ -24,6 +24,7 @@ export function sideMenu(store, a, page, { ids = store.scope(a), portal = '', si
       ${link('today', 'Today')}${link('students', 'Student records')}${link('logs', 'Logs')}${link('duties', 'Duties')}${link('training', 'Training')}${can('staff') ? link('staff', 'Staff accounts') : ''}
       <span class="side-head">Challenge cards</span>
       ${link('c/dashboard', 'Dashboard')}${link('c/review', 'Submission Review', count(mine, 'waiting for you'))}${link('c/students', 'Student progress', locked ? `<span class="count red" title="locked out">🔒${locked}</span>` : '')}${link('c/analytics', 'Analytics')}
+      ${link('c/songs', 'Song List', count(store.songsWaiting(ids).length, 'waiting for approval'))}
       ${can('rewards') ? link('c/rewards', 'Student Rewards', count(asks, 'waiting for you')) : ''}${can('cards') ? link('c/challenges', 'Challenge Management') : ''}${can('categories') ? link('c/categories', 'Categories') : ''}</nav>
     <div class="side-foot">Signed in as <b>${esc(a.name)}</b><br>${ROLES[a.role]} (demo)<br><button class="ghost small" data-act="staff-logout">Sign out</button></div></aside>`;
 }

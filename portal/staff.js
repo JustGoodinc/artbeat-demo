@@ -5,6 +5,7 @@ import { FILE_TYPES } from './data.js';
 import { COLORS, iconOf } from './icons.js';
 import { store, ui, esc, fmtDate, ago, fullName, avatar, chip, DECIDED, pts, num2, staffMe, bar, progressRow, hbars, workView, typesLabel, SELF_LABELS, SCORE_LABELS } from './shared.js';
 import { sideMenu, loginView } from './frame.js';
+import { songFields, songTags, songSearch, songKey, listenLink } from './songs.js';
 
 const cohortsNow = (a) => (ui.cohort && store.inScope(a, ui.cohort) ? [ui.cohort] : store.scope(a));
 const subsNow = (a) => { const ids = new Set(cohortsNow(a)); return store.state.submissions.filter((x) => ids.has(x.cohortId)); };
@@ -175,6 +176,20 @@ export function viewStaffRewards(a) {
       <button>Add reward</button></form></section>`);
 }
 
+// ---------- song list ----------
+export function viewStaffSongs(a) {
+  const wait = store.songsWaiting(cohortsNow(a)), list = store.songList(), canRemove = store.can(a, 'decide');
+  const used = (id) => store.state.submissions.filter((x) => x.songs?.includes(id)).length;
+  return staffShell(a, 'songs', `<h1>Song List</h1><p class="sub">One list for every class. Listen before you approve: approved songs can be picked in challenges straight away.</p>
+    <section class="panel"><h2>Waiting for approval (${wait.length})</h2>${wait.length ? `<ul class="songlist">${wait.map((x) => { const s = store.student(x.by), miss = [!x.bpm && 'BPM', !x.camelot && 'Camelot key', !x.mood && 'mood'].filter(Boolean);
+      return `<li><form class="songcheck" data-act="song-check" data-id="${esc(x.id)}"><p><b>🎵 ${esc(x.title)}</b> · ${esc(x.artist)}${listenLink(x) || ' <span class="sub small">(no link, search for it by name)</span>'}<br><span class="sub small">From ${esc(fullName(s))} ${cohortTag(s.cohortId)} ${ago(x.at)}${x.why ? ` · “${esc(x.why)}”` : ''}</span></p>
+        ${miss.length ? `<p class="warnline">Fill in before approving: ${miss.join(', ')}</p>` : ''}<div class="stack">${songFields(x, true)}</div>
+        <div class="songact"><input name="note" aria-label="Reason, needed to say no" placeholder="Reason (needed to say no)" maxlength="300"><button class="approve">APPROVE</button><button type="button" class="deny" data-act="song-no" data-id="${esc(x.id)}">DENY</button></div></form></li>`; }).join('')}</ul>` : '<p class="empty">No songs waiting.</p>'}</section>
+    <section class="panel"><h2>Approved songs (${list.length})</h2>${songSearch(list.length)}<ul class="songlist two">${list.map((x) => { const s = store.student(x.by), n = used(x.id);
+      return `<li data-song="${songKey(x)}"><span class="note" aria-hidden="true">🎵</span><div><b>${esc(x.title)}</b><span class="sub small">${esc(x.artist)}${listenLink(x)}</span>${songTags(x)}<span class="sub small">${s ? (store.inScope(a, s.cohortId) ? `From ${esc(fullName(s))}` : 'From another class') : 'Added by staff'} · used in ${n} turn-in${n === 1 ? '' : 's'}</span></div>${!s || store.inScope(a, s.cohortId) ? `<details class="songedit"><summary class="ghost small">Edit</summary><form class="stack" data-act="song-edit" data-id="${esc(x.id)}">${songFields(x, true)}<button>Save details</button></form></details>` : ''}${canRemove && (!s || store.inScope(a, s.cohortId)) ? `<button class="ghost small" data-act="song-off" data-id="${esc(x.id)}" aria-label="Take ${esc(x.title)} off the list">Remove</button>` : ''}</li>`; }).join('')}</ul></section>
+    <section class="panel"><h2>Add a song</h2><form class="stack" data-act="staff-song-form">${songFields({}, true)}<button>Add to the list</button></form></section>`);
+}
+
 // ---------- challenge management (create + edit cards and their turn-in rules) ----------
 export function viewChallenges(a) {
   const cats = store.state.categories;
@@ -185,7 +200,7 @@ export function viewChallenges(a) {
     ${cats.map((cat) => `<section class="panel"><h2><span class="dot" style="--c:${esc(cat.color)}"></span>${esc(cat.name)}${cat.active ? '' : ' <span class="sub small">(hidden)</span>'}</h2>
       <div class="tablewrap"><table><thead><tr><th>#</th><th>Challenge</th><th>Turn in</th><th>Points</th><th>Status</th><th>Earned by</th><th></th></tr></thead><tbody>
       ${store.state.challenges.filter((c) => c.categoryId === cat.id).sort((x, y) => x.num - y.num).map((c) => `<tr><td class="mono">${num2(c)}</td><td><b>${esc(c.icon)} ${esc(c.title)}</b><br><span class="sub small">${esc(c.desc)}</span></td>
-        <td>${c.rules.kind === 'text' ? '📝 Text' : c.rules.kind === 'file' ? `📎 ${esc(typesLabel(c.rules.types))}` : `📝 + 📎 ${esc(typesLabel(c.rules.types))}`}<br><span class="sub small">${c.rules.reflection.length} reflection Qs · ${c.rules.checklist.length} checks</span></td>
+        <td>${c.rules.kind === 'text' ? '📝 Text' : c.rules.kind === 'file' ? `📎 ${esc(typesLabel(c.rules.types))}` : `📝 + 📎 ${esc(typesLabel(c.rules.types))}`}<br><span class="sub small">${c.rules.reflection.length} reflection Qs · ${c.rules.checklist.length} checks${c.rules.songs ? ` · 🎵 ${c.rules.songs}+ songs` : ''}</span></td>
         <td>${c.points ?? 'TBD'}</td><td>${!c.active ? chip('denied', 'Off') : c.rules.configured ? chip('approved', 'Live') : chip('pending', '⚠ Not set up')}</td>
         <td>${store.state.students.filter((s) => store.statusOf(s.id, c.id) === 'completed').length}</td><td><a class="ghost small" href="#/staff/challenges/${c.id}">Edit</a></td></tr>`).join('') || '<tr><td colspan="7" class="empty">No challenges yet.</td></tr>'}
       </tbody></table></div></section>`).join('')}`);
@@ -212,6 +227,7 @@ export function viewChallengeEdit(a, id) {
         <label>Submission type <select name="kind">${[['text', '📝 Text answer'], ['file', '📎 File upload'], ['both', '📝 Text + 📎 file']].map(([k, l]) => `<option value="${k}" ${k === r.kind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>Max file size (MB) <input name="maxMB" type="number" min="1" max="500" value="${esc(r.maxMB)}"></label>
         <label>Max number of files <input name="maxFiles" type="number" min="1" max="10" value="${esc(r.maxFiles)}"></label>
+        <label>Songs to pick from the Song List (0 = none) <input name="songs" type="number" min="0" max="10" value="${esc(r.songs || 0)}"></label>
         <fieldset class="wide"><legend>Allowed file types (for file uploads)</legend>${Object.entries(FILE_TYPES).map(([k, t]) => `<label class="tick"><input type="checkbox" name="types" value="${k}" ${r.types.includes(k) ? 'checked' : ''}> ${t.label} <span class="sub small">${esc(t.accept)}</span></label>`).join('')}</fieldset>
         <label class="wide">Instructions shown in the turn-in form <input name="prompt" value="${esc(r.prompt)}" maxlength="400"></label>
         <label class="wide">Reflection questions (one per line) <textarea name="reflection" rows="3">${esc(r.reflection.join('\n'))}</textarea></label>

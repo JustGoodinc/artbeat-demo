@@ -90,7 +90,7 @@ export function viewLook(co) {
 export function studentNav(s, page) {
   const co = s.cohortId, a = (p, l) => `<a href="#/${co}/${p}" class="${page === p ? 'on' : ''}">${l}</a>`;
   return `<header class="snav"><img class="ab sm" src="img/logo/AB.png" alt="ArtBeat kids">
-    <nav>${a('home', 'Challenges')}${a('submit', 'Turn in work')}${a('work', 'My Work')}${a('collection', 'My Collection')}${a('rewards', 'Rewards')}</nav>
+    <nav>${a('home', 'Challenges')}${a('submit', 'Turn in work')}${a('songs', 'Song List')}${a('work', 'My Work')}${a('collection', 'My Collection')}${a('rewards', 'Rewards')}</nav>
     <a class="tix" href="#/${co}/rewards" title="Points you can spend">🎟 ${store.wallet(s.id).available}</a>
     <button data-act="logout" class="ghost small">${avatar(s, 'sm')} Switch profile</button></header>`;
 }
@@ -118,7 +118,10 @@ export function viewHome(co) {
     : `<li class="warn"><span>🔁 <b>Remix time: ${esc(c.title)}</b><br>“${esc(x.decisionNote)}”</span>${canSend(s, c) ? `<a class="nextbtn sm" href="#/${co}/submit/${c.id}">Remix it</a>` : ''}</li>`; }).join('')
     + store.rewardRequestsOf(s.id).filter((x) => !x.seen).map((x) => { const r = store.reward(x.rewardId); return x.status === 'approved'
     ? `<li class="good">🎟 Your reward <b>${esc(r?.name)}</b> was approved! Pick it up from your site lead.</li>`
-    : `<li class="warn">🎟 Your request for <b>${esc(r?.name)}</b> wasn’t approved. Your ${x.cost} points are back.</li>`; }).join('');
+    : `<li class="warn">🎟 Your request for <b>${esc(r?.name)}</b> wasn’t approved. Your ${x.cost} points are back.</li>`; }).join('')
+    + store.songsOf(s.id).filter((x) => !x.seen).map((x) => (x.status === 'approved'
+    ? `<li class="good"><span>🎵 Your song <b>${esc(x.title)}</b> is on the Song List! Now everyone can use it.</span><a class="nextbtn sm" href="#/${co}/songs">See the list</a></li>`
+    : `<li class="warn"><span>🎵 <b>${esc(x.title)}</b> isn’t on the Song List: “${esc(x.note)}”</span></li>`)).join('');
   // Keep the notes on screen until the student navigates away (marking them seen re-renders straight away).
   if (notes) { ui.notes = { id: s.id, html: notes }; queueMicrotask(() => store.markSeen(s.id)); }
   const shown = ui.notes?.id === s.id ? ui.notes.html : '';

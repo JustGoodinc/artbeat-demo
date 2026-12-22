@@ -6,6 +6,7 @@ import { clearFiles } from './files.js';
 import { randomIcon } from './icons.js';
 import * as B from './turnin.js';
 import { viewWork } from './work.js';
+import { viewSongs } from './songs.js';
 import * as S from './student.js';
 import * as T from './staff.js';
 import { demoBar, showCurrent } from './frame.js';
@@ -24,6 +25,7 @@ function staffPage(a, b, c) {
   const can = (p) => store.can(a, p);
   if (b === 'review') return c ? T.viewSubmission(a, c) : T.viewReview(a);
   if (b === 'students') return c ? T.viewStudent(a, c) : T.viewStudents(a);
+  if (b === 'songs') return T.viewStaffSongs(a);
   if (b === 'analytics') return T.viewAnalytics(a);
   if (b === 'rewards' && can('rewards')) return T.viewStaffRewards(a);
   if (b === 'challenges' && can('cards')) return c ? T.viewChallengeEdit(a, c) : T.viewChallenges(a);
@@ -43,7 +45,7 @@ function render() {
   } else if (!store.cohort(a)) html = S.viewCohorts();
   else {
     ui.lastCohort = a;
-    html = { pin: () => S.viewPin(a, c), home: () => S.viewHome(a), collection: () => S.viewCollection(a), work: () => viewWork(a), rewards: () => S.viewRewards(a), look: () => S.viewLook(a), submit: () => (me(a) ? B.viewTurnIn(a, c) : void go(a)), dropped: () => (me(a) ? B.viewDropped(a, c) : void go(a)) }[b]?.() ?? S.viewProfiles(a);
+    html = { pin: () => S.viewPin(a, c), home: () => S.viewHome(a), collection: () => S.viewCollection(a), work: () => viewWork(a), songs: () => viewSongs(a), rewards: () => S.viewRewards(a), look: () => S.viewLook(a), submit: () => (me(a) ? B.viewTurnIn(a, c) : void go(a)), dropped: () => (me(a) ? B.viewDropped(a, c) : void go(a)) }[b]?.() ?? S.viewProfiles(a);
   }
   if (html === undefined) return; // the view redirected
   document.body.className = `is-${portal}`;
@@ -77,6 +79,7 @@ app.addEventListener('click', (e) => {
     case 'open-reward': ui.reward = id; return render();
     case 'request-reward': { const r = store.requestReward(me(co()).id, id); if (r.ok) ui.reward = null; return did(r, `Requested “${store.reward(id)?.name}”! Your site lead will approve it. 🎟`); }
     case 'rm-file': ui.form.files.splice(Number(el.dataset.i), 1); B.saveNow(); return render();
+    case 'song-put': return B.putSong(id);
     case 'step': return B.toStep(Number(el.dataset.i), render);
     case 'step-back': return B.toStep(ui.form.at - 1, render);
     case 'look': ui.look[el.dataset.k] = el.dataset.v; return render();
@@ -94,6 +97,8 @@ app.addEventListener('click', (e) => {
     }
     case 'approve-reward': { const r = store.decideReward(who, id, true); return did(r, r.ok && `Approved — ${r.request.cost} points taken from ${name(r.request.studentId)}’s total.`); }
     case 'deny-reward': { const r = store.decideReward(who, id, false); return did(r, r.ok && `Denied — ${name(r.request.studentId)}’s ${r.request.cost} points are back.`); }
+    case 'song-no': { const r = store.decideSong(who, id, false, el.form.elements.note.value); return did(r, r.ok && `Sent back. ${name(r.song.by)} will see your reason.`); }
+    case 'song-off': { const x = store.song(id); if (x && confirm(`Take “${x.title}” off the Song List? Students won’t be able to pick it any more.`)) { const r = store.removeSong(who, id); did(r, 'Song taken off the list.'); } return; }
     case 'unlock': return did(store.unlock(who, id), `${name(id)} can try their PIN 3 more times.`);
     case 'color': return did(store.setColor(who, id, el.dataset.c), 'Icon color updated.');
     case 'pin-reset': if (confirm('Reset this mock PIN? The student will create a new one at next login.')) did(store.setPin(who, id, null), 'PIN reset. They’ll make a new one next login.'); return;
@@ -107,13 +112,21 @@ function formField(el) {
   if (!f) return;
   if (k === 'reflection') f.reflection[el.dataset.i] = el.value;
   else if (k === 'checklist') f.checklist[el.dataset.i] = el.checked;
+  else if (k === 'songs') { f.songs = f.songs.filter((x) => x !== el.value); if (el.checked) f.songs.push(el.value); document.getElementById('songcount').textContent = `${f.songs.length} picked`; }
   else f[k] = el.value;
   f.errors = {}; document.getElementById('step-err')?.remove(); el.removeAttribute('aria-invalid');
   B.saveSoon();
 }
+// Song search hides rows in place, so ticked songs and the cursor stay put.
+function filterSongs(el) {
+  const q = el.value.trim().toLowerCase(), rows = [...document.querySelectorAll('[data-song]')];
+  rows.forEach((r) => { r.hidden = !r.dataset.song.includes(q); });
+  const none = document.querySelector('[data-songnone]'); if (none) none.hidden = rows.some((r) => !r.hidden);
+}
 app.addEventListener('input', (e) => {
   const el = e.target;
   if (el.dataset.f) formField(el);
+  if ('songq' in el.dataset) return filterSongs(el);
   if (el.dataset.lf) ui.look.djName = el.value;
   if (el.dataset.rf === 'q') { ui.rf.q = el.value; render(); }
 });
@@ -136,12 +149,16 @@ app.addEventListener('submit', (e) => {
       sessionStorage.setItem(STAFF_KEY, r.staff.id); ui.cohort = ''; go('staff/dashboard'); return render(); }
     case 'score-form': return did(store.score(who, id, data.score, data.notes), 'Score saved.');
     case 'card-form': {
-      const rules = { kind: data.kind, maxMB: data.maxMB, maxFiles: data.maxFiles, types: fd.getAll('types'), prompt: data.prompt, reflection: data.reflection, checklist: data.checklist,
+      const rules = { kind: data.kind, maxMB: data.maxMB, maxFiles: data.maxFiles, songs: data.songs, types: fd.getAll('types'), prompt: data.prompt, reflection: data.reflection, checklist: data.checklist,
         needsSelf: fd.has('needsSelf'), needsTutor: fd.has('needsTutor'), resubmit: fd.has('resubmit'), configured: fd.has('configured') };
       const r = store.saveChallenge(who, { id, num: data.num, title: data.title, categoryId: data.categoryId, points: data.points, format: data.format, icon: data.icon, desc: data.desc, active: fd.has('active'), rules });
       if (r.ok) go('staff/challenges');
       return did(r, `Card “${data.title}” saved. Students see the change straight away.`);
     }
+    case 'song-form': return did(store.suggestSong(me(co()).id, data), `“${data.title}” sent! Staff will listen and let you know.`);
+    case 'song-check': { const r = store.decideSong(who, id, true, '', data); return did(r, r.ok && `“${r.song.title}” is on the Song List.`); }
+    case 'song-edit': return did(store.editSong(who, id, data), 'Song details saved.');
+    case 'staff-song-form': return did(store.addSong(who, data), `“${data.title}” is on the Song List.`);
     case 'pin-form': return did(store.setPin(who, id, data.pin), 'PIN saved.');
     case 'cat-form': return did(store.addCategory(who, data), `Category “${data.name}” added.`);
     case 'reward-form': return did(store.addReward(who, data), `Reward “${data.name}” added.`);

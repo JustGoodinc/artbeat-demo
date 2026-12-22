@@ -125,6 +125,8 @@ const SUBMIT = {
   32: T('When did you perform the 125 BPM routine for your tutor?'),
   33: F('Upload the part of your song that uses your plug-in.', 'audio'),
 };
+// Cards that use songs from the Song List, and how many a student picks at least. Staff can change it per card.
+export const SONG_PICK = { 1: 4, 2: 4, 3: 3, 4: 5, 24: 3, 25: 2 };
 const MAX_MB = { audio: 50, video: 100, image: 20, doc: 20 };
 
 export const CHALLENGES = RAW.map(([num, title, categoryId, format, points, desc, icon]) => {
@@ -132,7 +134,7 @@ export const CHALLENGES = RAW.map(([num, title, categoryId, format, points, desc
   return {
     id: 'ch' + String(num).padStart(2, '0'), num, title, categoryId, format, points, desc, icon, active: true,
     rules: {
-      ...s, maxMB: Math.max(10, ...s.types.map((t) => MAX_MB[t])), maxFiles: 1,
+      ...s, maxMB: Math.max(10, ...s.types.map((t) => MAX_MB[t])), maxFiles: 1, songs: SONG_PICK[num] || 0,
       reflection: [...REFLECT[categoryId]], checklist: [...CHECK[categoryId]],
       needsSelf: true, needsTutor: true, resubmit: true,
       configured: points != null, // card 33 has no points or format yet: staff must set it up before students can turn it in
@@ -188,8 +190,8 @@ const leadFor = (cohortId) => STAFF.find((s) => s.role === 'lead' && s.cohorts.i
 const EXT = { audio: ['wav', 'audio/wav', 4.2e6], image: ['png', 'image/png', 1.1e6], video: ['mp4', 'video/mp4', 18e6], doc: ['pdf', 'application/pdf', 0.4e6] };
 // Made-up songs, people and places.
 const SAMPLE_TEXT = {
-  1: 'Summer: Sunset Drive, Pool Party, Ocean Static\nFriends: Day Ones, Group Chat\nDreams: Level Up, City of Stars\n\nI put Level Up in Dreams because it is about not giving up.',
-  2: 'Calm: Slow Rain, Night Bus, Paper Moon\nHype: Jump the Fence, Bass Alarm, Go Go Go\nMoody: Empty Hallway, Gray Hoodie\n\nBass Alarm is hype because the drop makes everybody move.',
+  1: 'Summer: Sunset Drive, Pool Party, Ocean Static\nFriends: Day Ones, Group Chat\nDreams: Level Up, City of Stars Above\n\nI put Level Up in Dreams because it is about not giving up.',
+  2: 'Calm: Slow Rain, Night Bus, Paper Moon Walk\nHype: Jump the Fence, Bass Alarm, Go Go Go\nMoody: Empty Hallway, Gray Hoodie\n\nBass Alarm is hype because the drop makes everybody move.',
   3: 'School dance: Bass Alarm\nFamily cookout: Sunset Drive\nPep rally: Go Go Go\n\nSunset Drive fits a cookout because all ages can enjoy it.',
   4: '1. Level Up\n2. Bass Alarm\n3. Sunset Drive\n4. Night Bus\n5. Gray Hoodie\n\nLevel Up is first because the chorus gets stuck in your head.',
   5: 'My pick is DJ Comet and the Rooftop Set. The transitions are so smooth you can’t tell when the song changes.',
@@ -201,6 +203,8 @@ const SAMPLE_TEXT = {
   26: 'We played on Fun Friday at lunch in the quad. My partner did the first two songs and I did the last three.',
   31: 'The hardest part was the turn on count 7. We practiced it slowly first, then at full speed.',
 };
+// Which starting songs each sample turn-in used (positions in SONGS).
+const SAMPLE_SONGS = { 1: [1, 2, 3, 4, 5, 6, 7], 2: [8, 9, 10, 11, 12, 13, 14, 15], 3: [12, 1, 13], 4: [6, 12, 1, 9, 15], 24: [6, 12, 13], 25: [11, 12] };
 function sampleWork(first, ch) {
   if (ch.rules.kind === 'text') return { text: `(Sample) ${SAMPLE_TEXT[ch.num] || `${first}’s answer.`}`, files: [] };
   const [ext, type, size] = EXT[ch.rules.types[0]];
@@ -210,6 +214,31 @@ function sampleWork(first, ch) {
 // [student id, reward id, status, days ago]
 const REWARD_REQS = [['HMS-0436', 'rw-gift10', 'approved', 9], ['HMS-0412', 'rw-slipmats', 'pending', 1], ['HMS-0453', 'rw-gift5', 'pending', 2]];
 const LOCKED = ['HMS-0464']; // Isaiah used up his 3 PIN tries, so staff see an unlock request
+
+// The starting Song List. Made-up songs and artists. [title, artist, mood, BPM, Camelot key, energy 1–5, genre, good for, suggested by (student id) or '' for staff]
+const SONGS = [
+  ['Sunset Drive', 'The Paper Kites Club', 'Happy', 104, '8B', 3, 'Pop', 'Cookout', ''],
+  ['Pool Party', 'Mango Static', 'Hype', 122, '9B', 4, 'Dance', 'Party', 'HMS-0412'],
+  ['Ocean Static', 'Lena Tides', 'Calm', 88, '5A', 2, 'Lo-fi', 'Studying', ''],
+  ['Day Ones', 'Corner Store Kids', 'Happy', 96, '8A', 3, 'Hip-hop', 'Hanging out', 'HMS-0436'],
+  ['Group Chat', 'Ping Ping', 'Happy', 115, '10B', 3, 'Pop', 'Hanging out', ''],
+  ['Level Up', 'Nova Reyes', 'Hype', 128, '8A', 5, 'Dance', 'Pep rally', ''],
+  ['City of Stars Above', 'Nova Reyes', 'Dreamy', 92, '4A', 2, 'R&B', 'Winding down', ''],
+  ['Slow Rain', 'Mila Waves', 'Calm', 72, '5A', 1, 'Lo-fi', 'Studying', 'HMS-0453'],
+  ['Night Bus', 'Mila Waves', 'Dreamy', 84, '6A', 2, 'Lo-fi', 'Winding down', ''],
+  ['Paper Moon Walk', 'Quiet Giants', 'Calm', 78, '5B', 1, 'Indie', 'Studying', ''],
+  ['Jump the Fence', 'Loud Neighbors', 'Hype', 130, '9A', 5, 'Rock', 'Pep rally', ''],
+  ['Bass Alarm', 'DJ Comet', 'Hype', 126, '8A', 5, 'Dance', 'School dance', ''],
+  ['Go Go Go', 'Rally Crew', 'Hype', 132, '9A', 5, 'Hip-hop', 'Pep rally', ''],
+  ['Empty Hallway', 'Gray Hours', 'Moody', 80, '2A', 2, 'Indie', 'Winding down', ''],
+  ['Gray Hoodie', 'Gray Hours', 'Moody', 86, '3A', 2, 'R&B', 'Winding down', ''],
+];
+// Bike Lane has no key yet: staff fill in what the student didn't know.
+const SONGS_WAITING = [['Bike Lane', 'Mango Static', 'Happy', 110, '', 3, 'Pop', '', 'HMS-0412', 'It feels like riding to school with friends.'], ['Glow Sticks', 'Ping Ping', 'Hype', 124, '9A', 5, 'Dance', 'School dance', 'HMS-0436', 'Good for the dance.']];
+export function seedSongs(now = Date.now()) {
+  const row = ([title, artist, mood, bpm, camelot, energy, genre, goodFor, by, why = ''], i, status, at) => ({ id: `song${status === 'pending' ? 'p' : ''}${i + 1}`, title, artist, mood, bpm, camelot, energy, genre, goodFor, link: '', why, by: by || null, status, note: '', at, decidedAt: status === 'pending' ? null : at + DAY, seen: true });
+  return [...SONGS.map((x, i) => row(x, i, 'approved', now - (40 - i) * DAY)), ...SONGS_WAITING.map((x, i) => row(x, i, 'pending', now - (i + 1) * DAY))];
+}
 
 // Builds a fresh mock world. Dates are relative to `now` so "submitted 2 days ago" stays true.
 export function seed(now = Date.now()) {
@@ -230,7 +259,7 @@ export function seed(now = Date.now()) {
       if (status !== 'pending') history.push({ at: decidedAt, by: lead.id, role: 'lead', action: status, score: scores.lead.score, notes: scores.lead.notes });
       submissions.push({
         id: 's' + seq++, studentId: id, cohortId, challengeId: ch.id, status, submittedAt: at, decidedAt, seen: true,
-        name: `${first} ${last}`, sid: id, djName: djName || first, ...sampleWork(first, ch),
+        name: `${first} ${last}`, sid: id, djName: djName || first, ...sampleWork(first, ch), songs: (SAMPLE_SONGS[n] || []).map((i) => `song${i}`),
         reflection: ch.rules.reflection.map((q) => `(Sample) ${first}'s answer.`), checklist: ch.rules.checklist.map(() => true),
         selfRating: good ? 3 : 2, tutorId: tutor.id, scores, history,
         decisionNote: status === 'denied' ? 'Almost! Check the card again and add the missing piece, then send it back.' : '',
@@ -255,5 +284,6 @@ export function seed(now = Date.now()) {
     students,
     submissions,
     rewardRequests,
+    songs: seedSongs(now),
   };
 }

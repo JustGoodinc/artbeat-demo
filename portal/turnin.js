@@ -4,6 +4,7 @@ import { store, ui, esc, fullName, num2, go, me, toast, pts, fmtSize, typesLabel
 import { acceptOf } from './data.js';
 import { putFile } from './files.js';
 import { studentNav } from './student.js';
+import { songSearch, songKey } from './songs.js';
 
 export const canSend = (s, c) => { const st = c && store.statusOf(s.id, c.id); return store.isOpen(c) && (st === 'available' || (st === 'denied' && c.rules.resubmit)); };
 const FACES = { 1: '🌱', 2: '🎧', 3: '🎛️', 4: '🎵' };
@@ -22,20 +23,22 @@ export function layers(n) {
 }
 
 // ---------- the form ----------
-const BLANK = { at: 0, max: 0, text: '', files: [], reflection: [], checklist: [], selfRating: '' };
+const BLANK = { at: 0, max: 0, songs: [], text: '', files: [], reflection: [], checklist: [], selfRating: '' };
 function start(s, c) {
   const last = store.latestFor(s.id, c.id), tutors = store.tutorsFor(s.cohortId), ok = (id) => tutors.some((t) => t.id === id);
   const lastTutor = store.submissionsOf(s.id).map((x) => x.tutorId).find(ok) || '';
   // Sent back: start from what they sent, so they fix it instead of starting over.
-  const old = last?.status === 'denied' ? { text: last.text, files: last.files.map((x) => ({ ...x })), reflection: [...last.reflection], checklist: [...last.checklist], selfRating: last.selfRating || '' } : {};
+  const old = last?.status === 'denied' ? { songs: [...(last.songs || [])], text: last.text, files: last.files.map((x) => ({ ...x })), reflection: [...last.reflection], checklist: [...last.checklist], selfRating: last.selfRating || '' } : {};
   const base = { ...structuredClone(BLANK), ...old, djName: s.djName || '', tutorId: lastTutor, askDj: !s.djName, askTutor: !lastTutor };
   const f = { ...base, ...structuredClone(store.draft(s.id, c.id) || {}), studentId: s.id, challengeId: c.id, errors: {}, fresh: -1 };
+  f.songs = store.usableSongs(f.songs);
   if (!ok(f.tutorId)) { f.tutorId = ''; f.askTutor = true; }
   const n = steps(c, f).length; f.at = Math.min(f.at, n - 1); f.max = Math.min(f.max, n - 1); // staff may have changed the card since
   return f;
 }
 function steps(c, f) {
   const r = c.rules, out = [];
+  if (r.songs) out.push({ k: 'songs' });
   if (r.kind !== 'file') out.push({ k: 'text' });
   if (r.kind !== 'text') out.push({ k: 'files' });
   r.reflection.forEach((q, i) => out.push({ k: 'reflection', i, q }));
@@ -56,7 +59,7 @@ export function saveNow() {
   clearTimeout(timer);
   const f = ui.form; if (!f) return;
   const { errors, fresh, studentId, challengeId, ...draft } = f;
-  if (draft.max || draft.text || draft.files.length) store.saveDraft(studentId, challengeId, draft);
+  if (draft.max || draft.songs.length || draft.text || draft.files.length) store.saveDraft(studentId, challengeId, draft);
 }
 
 // ---------- screens ----------
@@ -80,7 +83,10 @@ export function viewTurnIn(co, chId) {
   const djIn = () => `<input id="f-djName" data-f="djName" value="${esc(f.djName)}" maxlength="40" placeholder="e.g. DJ Nova" aria-label="DJ name" autocomplete="off" ${inv}>`;
 
   const [title, sub, body] = {
-    text: () => ['Show us what you did!', r.prompt, area('text', '', f.text, 5)],
+    songs: () => { const all = store.songList(); return ['Pick your songs!', `Choose at least ${r.songs} from the Song List.`, `${songSearch(all.length)}
+      <div class="songpick" role="group" aria-labelledby="step-h">${all.map((x) => `<label class="tick big" data-song="${songKey(x)}"><input type="checkbox" data-f="songs" value="${esc(x.id)}" ${f.songs.includes(x.id) ? 'checked' : ''}> <span>${esc(x.title)}<small>${esc(x.artist)}</small><small>${x.bpm} BPM · ${esc(x.camelot)}</small></span></label>`).join('')}</div>
+      <p class="sub small"><b id="songcount">${f.songs.length} picked</b> · Song not here? <a href="#/${co}/songs">Add it to the Song List</a>. Your work is saved.</p>`]; },
+    text: () => ['Show us what you did!', r.prompt, `${f.songs.length && r.songs ? `<div class="songput"><span class="sub small">Tap a song to add it to your answer:</span>${f.songs.map((id) => `<button type="button" class="ghost small" data-act="song-put" data-id="${esc(id)}">${esc(store.song(id)?.title)}</button>`).join('')}</div>` : ''}${area('text', '', f.text, 6)}`],
     files: () => ['Drop your work here!', r.kind === 'file' ? r.prompt : 'Now add the file that goes with it.', `
       <input type="file" id="f-files" class="sr" data-act="pick-files" accept="${esc(acceptOf(r.types))}" ${r.maxFiles > 1 ? 'multiple' : ''} ${inv}>
       <label for="f-files" class="dropzone"><span>📎</span><b>${f.files.length ? (r.maxFiles > 1 ? 'Add another file' : 'Swap the file') : 'Choose a file'}</b><small>${esc(typesLabel(r.types))} · up to ${r.maxMB} MB${r.maxFiles > 1 ? ` · ${r.maxFiles} files max` : ''}</small></label>
@@ -141,6 +147,12 @@ export function next(co, render) {
   if (!r.ok) return toast(Object.values(r.errors || {})[0] || r.error);
   store.saveDraft(s.id, c.id, null); ui.form = null;
   go(`${co}/dropped/${r.submission.id}`);
+}
+// Drops a picked song's title into the answer, where the cursor is.
+export function putSong(id) {
+  const t = document.getElementById('f-text'), title = store.song(id)?.title; if (!t || !title) return;
+  const before = t.value.slice(0, t.selectionStart), gap = !before || /\n$|\s$/.test(before) ? '' : /[:,.]$/.test(before) ? ' ' : ', ';
+  t.setRangeText(gap + title, t.selectionStart, t.selectionEnd, 'end'); t.focus(); t.dispatchEvent(new Event('input', { bubbles: true }));
 }
 export async function addFiles(files, render) {
   const f = ui.form; if (!f) return;
