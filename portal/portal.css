@@ -448,3 +448,6 @@ body.is-student .modal .m-body a.primary.big { position: sticky; bottom: 10px; z
 
 /* the points coin */
 .coin { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -.32em; } .tix .coin { width: 26px; height: 26px; margin: -5px 0 -5px -5px; vertical-align: middle; } .rw-cost .coin { width: 1.5em; height: 1.5em; } .fx .coin { width: 28px; height: 28px; }
+
+/* the rewards' drawn icons; they bring their own outline */
+.rwi { display: inline-block; width: 1.7em; height: 1.7em; vertical-align: -.5em; } .caticon .rwi { width: 38px; height: 38px; } .rw-icon .rwi { display: block; width: 84px; height: 84px; margin: 2px 0; } .m-art .rwi { display: block; width: 156px; height: 156px; } .is-student :is(.rw-icon, .m-art > span):has(.rwi) { filter: none; }

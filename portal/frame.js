@@ -1,11 +1,14 @@
 // The frame every page shares: demo bar, staff side menu and staff sign-in. Used by the portal (portal/) AND the
 // staff site pages one folder up, so both always look the same. `base` / `site` are the paths between the two.
 import { ROLES } from './store.js';
-import { DEMO_PASSWORD } from './data.js';
+import { DEMO_PASSWORD, REWARDS } from './data.js';
 
 // The points coin. Always next to a number and the word points, so it has no text of its own.
 export const COIN = `<img class="coin" src="${new URL('img/nav/coin.webp', import.meta.url).href}" alt="" width="24" height="24" decoding="sync">`;
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// A reward's drawn icon. Rewards staff add, or give a new icon, show their emoji.
+const PRIZES = new Map(REWARDS.map((r) => [r.id, r.icon]));
+export const rewardIcon = (r) => (r && PRIZES.get(r.id) === r.icon ? `<img class="rwi" src="${new URL(`img/rewards/${r.id}.webp`, import.meta.url).href}" alt="" width="48" height="48" decoding="sync">` : esc(r?.icon));
 
 export const demoBar = (url, portal) => `<div class="demobar"><span class="tag">Demo · sample data only</span>
   <span class="fakeurl" title="Simulated address">🔒 ${esc(url)}</span>
